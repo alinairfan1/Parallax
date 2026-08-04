@@ -1,0 +1,68 @@
+/* Fonts loaded via @fontsource imports in main.jsx (Fraunces/Space Grotesk/Space Mono
+   for app chrome) and via <link> in index.html (the large family list powers the
+   in-editor text-tool font picker — keep both). */
+
+:root {
+  font-family: 'Archivo', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light;
+  color: #18130F;
+  background: #F4F0E6;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #F4F0E6;
+  overflow-x: hidden;
+  /* `body` (not `html`) is what the UA propagates to the viewport for
+     scrolling here, since it's the one with overflow-x set to non-visible.
+     Force the vertical scrollbar to always render (scrollbar-gutter's
+     reservation isn't reliable across engines once propagation is involved)
+     so content that briefly pushes the page past 100vh — e.g. an editor
+     panel expanding on its first render — never toggles a real scrollbar
+     on/off and shifts fixed-width layout columns sideways. */
+  overflow-y: scroll;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EAE3D2;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #18130F;
+  border: 2px solid #EAE3D2;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3A322B;
+}
+
+/* Selection styling */
+::selection {
+  background: #F03A19;
+  color: #F4F0E6;
+}
+
+/* Focus styles */
+*:focus-visible {
+  outline: 2px solid #F03A19;
+  outline-offset: 2px;
+}

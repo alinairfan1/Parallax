@@ -1,0 +1,223 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Glassmorphism utility classes */
+@layer components {
+  .glass {
+    @apply bg-white/10 backdrop-blur-md border border-white/20;
+  }
+  
+  .glass-dark {
+    @apply bg-gray-900/90 backdrop-blur-xl border border-white/20;
+  }
+  
+  .glass-card {
+    @apply bg-gray-900/95 backdrop-blur-xl border border-white/20 rounded-xl shadow-2xl;
+  }
+  
+  .btn-primary {
+    @apply bg-gradient-to-r from-purple-500 to-primary-500 text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:shadow-glow hover:scale-105 active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply glass text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-white/20 hover:scale-105 active:scale-95;
+  }
+  
+  .input-field {
+    @apply glass rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300;
+  }
+
+  /* --- Rubylith & Registration world: new work only, see DESIGN.md --- */
+
+  .btn-stamp {
+    @apply inline-flex items-center justify-center gap-2 bg-rubylith-500 text-paper-50 font-sans font-semibold px-6 py-3 border-2 border-ink shadow-plate transition-transform duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-plate-lg active:translate-x-0 active:translate-y-0 active:shadow-plate-sm;
+  }
+
+  .btn-plate {
+    @apply inline-flex items-center justify-center gap-2 bg-paper-50 text-ink font-sans font-semibold px-6 py-3 border-2 border-ink shadow-plate transition-transform duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-plate-lg active:translate-x-0 active:translate-y-0 active:shadow-plate-sm;
+  }
+
+  .card-plate {
+    @apply bg-paper-50 border-2 border-ink shadow-plate;
+  }
+
+  .reg-tag {
+    @apply inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-500;
+  }
+}
+
+/* Remove all arrows from form controls */
+@layer utilities {
+  /* Remove spinner arrows from number inputs */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  
+  /* Remove spinner arrows from Firefox */
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  
+  /* Remove dropdown arrows from select elements */
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+  }
+  
+  /* Remove any remaining arrows */
+  input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+  
+  /* Ensure no arrows appear anywhere */
+  * {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+  }
+  
+  /* Re-enable appearance for specific elements that need it */
+  button {
+    -webkit-appearance: button;
+    -moz-appearance: button;
+    appearance: button;
+  }
+  
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"] {
+    -webkit-appearance: textfield;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  
+  input[type="checkbox"],
+  input[type="radio"] {
+    -webkit-appearance: checkbox;
+    -moz-appearance: checkbox;
+    appearance: checkbox;
+  }
+  
+  /* Custom Slider Styles */
+  .custom-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: linear-gradient(90deg, #374151 0%, #4B5563 100%);
+    border-radius: 10px;
+    outline: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  
+  .custom-slider:hover {
+    background: linear-gradient(90deg, #4B5563 0%, #6B7280 100%);
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+  }
+  
+  .custom-slider:focus {
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+  }
+  
+  .custom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+    transition: all 0.2s ease;
+    border: 2px solid #ffffff;
+  }
+  
+  .custom-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+  }
+  
+  .custom-slider::-webkit-slider-thumb:active {
+    transform: scale(0.95);
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5);
+  }
+  
+  .custom-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3);
+    transition: all 0.2s ease;
+    border: 2px solid #ffffff;
+  }
+  
+  .custom-slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+  }
+  
+  .custom-slider::-moz-range-thumb:active {
+    transform: scale(0.95);
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5);
+  }
+  
+  .custom-slider::-moz-range-track {
+    height: 6px;
+    background: linear-gradient(90deg, #374151 0%, #4B5563 100%);
+    border-radius: 10px;
+    border: none;
+  }
+  
+  .custom-slider::-moz-range-progress {
+    height: 6px;
+    background: linear-gradient(90deg, #8B5CF6 0%, #3B82F6 100%);
+    border-radius: 10px;
+  }
+  
+  /* Force theme colors with higher specificity */
+  .text-tools-container .custom-slider::-webkit-slider-thumb {
+    background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%) !important;
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3) !important;
+  }
+  
+  .text-tools-container .custom-slider::-webkit-slider-thumb:hover {
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4) !important;
+  }
+  
+  .text-tools-container .custom-slider::-webkit-slider-thumb:active {
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5) !important;
+  }
+  
+  .text-tools-container .custom-slider::-moz-range-thumb {
+    background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%) !important;
+    box-shadow: 0 2px 6px rgba(139, 92, 246, 0.3) !important;
+  }
+  
+  .text-tools-container .custom-slider::-moz-range-thumb:hover {
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4) !important;
+  }
+  
+  .text-tools-container .custom-slider::-moz-range-thumb:active {
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5) !important;
+  }
+}
