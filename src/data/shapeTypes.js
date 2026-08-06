@@ -1,0 +1,23 @@
+export const SHAPE_TYPES = [
+  { value: 'rectangle', label: 'Rectangle', icon: '▭' },
+  { value: 'circle', label: 'Circle', icon: '●' },
+  { value: 'ellipse', label: 'Ellipse', icon: '⬭' },
+  { value: 'triangle', label: 'Triangle', icon: '▲' },
+  { value: 'polygon', label: 'Polygon', icon: '⬟' },
+  { value: 'star', label: 'Star', icon: '★' },
+  { value: 'hexagon', label: 'Hexagon', icon: '⬡' },
+  { value: 'octagon', label: 'Octagon', icon: '🛑' },
+  { value: 'pentagon', label: 'Pentagon', icon: '⬟' },
+  { value: 'line', label: 'Line', icon: '─' },
+  { value: 'heart', label: 'Heart', icon: '♥' },
+  { value: 'diamond', label: 'Diamond', icon: '◆' },
+  { value: 'reverseTriangle', label: 'Reverse Triangle', icon: '▼' },
+  { value: 'cross', label: 'Cross', icon: '✚' },
+  { value: 'arrow', label: 'Arrow', icon: '➤' },
+  { value: 'trapezoid', label: 'Trapezoid', icon: '⏢' },
+  { value: 'parallelogram', label: 'Parallelogram', icon: '▱' },
+  { value: 'speechBubble', label: 'Speech Bubble', icon: '💬' },
+  { value: 'semicircle', label: 'Semicircle', icon: '◗' },
+  { value: 'ring', label: 'Ring', icon: '◎' },
+  { value: 'arch', label: 'Arch', icon: '🏛️' }
+]

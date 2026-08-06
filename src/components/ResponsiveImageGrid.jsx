@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 
-const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rounded-2xl border border-white/10" }) => {
+const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rounded-2xl border border-white/10 bg-gray-900" }) => {
   const [columns, setColumns] = useState(3)
   const [columnHeights, setColumnHeights] = useState([])
   const [gridItems, setGridItems] = useState([])
@@ -16,8 +16,9 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
     },
     {
       id: 2,
-      src: "/images/911.webp",
-      aspectRatio: 1.778
+      src: "/images/edited-image-2026-08-05T22-32-44.webp",
+      aspectRatio: 1.5,
+      label: 'Shape behind subject'
     },
     {
       id: 3,
@@ -26,8 +27,9 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
     },
     {
       id: 4,
-      src: "/images/can2.webp",
-      aspectRatio: 1.5
+      src: "/images/edited-image-2026-08-04T22-00-03.webp",
+      aspectRatio: 1.0,
+      label: 'Logo behind subject'
     },
     {
       id: 5,
@@ -36,8 +38,9 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
     },
     {
       id: 6,
-      src: "/images/DRIFT.webp",
-      aspectRatio: 1.5
+      src: "/images/edited-image-2026-08-04T18-41-50.webp",
+      aspectRatio: 0.75,
+      label: 'Clone effect'
     },
     {
       id: 7,
@@ -96,7 +99,7 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
     const containerWidth = containerRef.current?.offsetWidth || 1200
     const gap = 24
     const columnWidth = (containerWidth - (gap * (columns - 1))) / columns
-    const MAX_ITEM_HEIGHT = 380
+    // No max-height cap — let each image show at its natural aspect ratio
 
     const newColumnHeights = new Array(columns).fill(0)
     const newGridItems = []
@@ -130,7 +133,7 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
 
     const placeSingle = (img, index) => {
       const w = columnWidth
-      const h = Math.min(w / img.aspectRatio, MAX_ITEM_HEIGHT)
+      const h = w / img.aspectRatio // full height, no cap
       const shortestIndex = newColumnHeights.indexOf(Math.min(...newColumnHeights))
       const x = shortestIndex * (columnWidth + gap)
       const y = newColumnHeights[shortestIndex]
@@ -150,7 +153,7 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
 
     const placeSpan = (img, index, pairStartCol) => {
       const w = (columnWidth * 2) + gap
-      const h = Math.min(w / img.aspectRatio, MAX_ITEM_HEIGHT)
+      const h = w / img.aspectRatio // full height, no cap
       const x = pairStartCol * (columnWidth + gap)
       const h1 = newColumnHeights[pairStartCol]
       const h2 = newColumnHeights[pairStartCol + 1]
@@ -222,13 +225,20 @@ const ResponsiveImageGrid = ({ images = [], className = "", itemClassName = "rou
               height: item.height
             }}
           >
-            <div className={`relative w-full h-full overflow-hidden ${itemClassName}`}>
+            <div className={`relative w-full h-full overflow-hidden group ${itemClassName}`}>
               <img
                 src={item.src}
-                alt={item.text || ''}
-                className="w-full h-full object-cover"
+                alt={item.label || item.text || 'Gallery image'}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
               />
+              {item.label && (
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
+                  <span className="text-white text-xs font-mono uppercase tracking-widest bg-black/40 backdrop-blur-sm px-2.5 py-1 border border-white/20">
+                    {item.label}
+                  </span>
+                </div>
+              )}
             </div>
           </motion.div>
         ))}

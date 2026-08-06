@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  TrashIcon, 
+import {
+  TrashIcon,
   PlusIcon,
   DocumentTextIcon
 } from '@heroicons/react/24/outline'
@@ -368,17 +368,19 @@ const TextTools = ({ selectedTextId, textElements, onUpdateText, onDeleteText, o
                         </div>
                       </div>
 
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDeleteText(textElement.id)
-                        }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 p-2 hover:bg-rubylith-50"
-                        title="Delete Text"
-                        aria-label="Delete Text"
-                      >
-                        <TrashIcon className="w-4 h-4 text-rubylith-600" />
-                      </button>
+                      <div className="flex items-center space-x-1">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDeleteText(textElement.id)
+                          }}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 p-2 hover:bg-rubylith-50"
+                          title="Delete Text"
+                          aria-label="Delete Text"
+                        >
+                          <TrashIcon className="w-4 h-4 text-rubylith-600" />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Inline editing panel for selected item - Hide on mobile */}

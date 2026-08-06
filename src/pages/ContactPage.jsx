@@ -1,135 +1,198 @@
-import { motion } from 'framer-motion'
-import { ArrowLeftIcon, DocumentTextIcon, EnvelopeIcon, ChatBubbleLeftRightIcon, HeartIcon } from '@heroicons/react/24/outline'
-import { useNavigate } from 'react-router-dom'
-import SEO from '../components/SEO'
+import { motion } from "framer-motion"
+import { ArrowRightIcon, Bars3Icon, XMarkIcon, EnvelopeIcon, ChatBubbleLeftRightIcon, ArrowUpRightIcon } from "@heroicons/react/24/outline"
+import { useState } from "react"
+import { useNavigate } from "react-router-dom"
+import SEO from "../components/SEO"
+import Footer from "../components/Footer"
+
+const NAV_LINKS = [
+  { name: "Gallery", path: "/gallery" },
+  { name: "Contact", path: "/contact" },
+  { name: "About", path: "/about" },
+]
+
+const CONTACT_ITEMS = [
+  {
+    tag: "CHANNEL 01",
+    icon: EnvelopeIcon,
+    title: "General inquiries",
+    copy: "Questions about how Parallax works, feature requests, or anything else.",
+    link: "mailto:hello@parallax.app",
+    linkLabel: "hello@parallax.app",
+  },
+  {
+    tag: "CHANNEL 02",
+    icon: ChatBubbleLeftRightIcon,
+    title: "Support & feedback",
+    copy: "Something not working right? Found a bug? We want to know.",
+    link: "mailto:support@parallax.app",
+    linkLabel: "support@parallax.app",
+  },
+]
+
+function BrandMark({ onClick }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-3" aria-label="Go to home">
+      <span className="relative flex-shrink-0 w-9 h-9 bg-rubylith-500 border-2 border-ink shadow-plate-sm">
+        <span className="absolute top-0 right-0 w-0 h-0 border-t-[10px] border-t-paper-50 border-l-[10px] border-l-transparent" />
+      </span>
+      <span className="font-display text-xl font-semibold text-ink tracking-tight">
+        Parallax
+      </span>
+    </button>
+  )
+}
 
 const ContactPage = () => {
   const navigate = useNavigate()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-paper text-ink">
       <SEO
-        title="Contact – Parallax"
+        title="Contact - Parallax"
         description="Get in touch with the Parallax team for support, feedback, or general inquiries."
       />
-      {/* Navigation */}
-      <nav className="bg-gray-900/90 backdrop-blur-xl px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button 
-              onClick={() => navigate('/')}
-              className="p-2 glass rounded-lg hover:bg-white/20 transition-colors duration-300"
-            >
-              <ArrowLeftIcon className="w-5 h-5 text-white" />
+
+      {/* Nav */}
+      <header className="sticky top-0 z-30 bg-paper-50/95 backdrop-blur-sm border-b-2 border-ink">
+        <div className="px-6 sm:px-10 h-16 sm:h-[68px] flex items-center justify-between">
+          <BrandMark onClick={() => navigate("/")} />
+
+          <nav className="hidden md:flex items-center gap-8">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.name}
+                onClick={() => navigate(link.path)}
+                className={`font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                  link.path === "/contact"
+                    ? "text-rubylith-600"
+                    : "text-ink-700 hover:text-rubylith-600"
+                }`}
+              >
+                {link.name}
+              </button>
+            ))}
+            <button onClick={() => navigate("/editor")} className="btn-plate text-sm px-4 py-2">
+              Open editor
             </button>
-            <button 
-              onClick={() => navigate('/')}
-              className="flex items-center space-x-3"
-              aria-label="Go to home"
-            >
-              <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-primary-500 rounded-xl flex items-center justify-center shadow-lg">
-                <DocumentTextIcon className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold text-white font-poppins tracking-tight">Parallax</span>
-            </button>
+          </nav>
+
+          <button
+            onClick={() => setIsMobileMenuOpen((v) => !v)}
+            className="md:hidden p-2 text-ink"
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+          >
+            {isMobileMenuOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
+          </button>
+        </div>
+
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t-2 border-ink bg-paper-50">
+            <div className="px-4 py-4 flex flex-col gap-1">
+              {NAV_LINKS.map((link) => (
+                <button
+                  key={link.name}
+                  onClick={() => { navigate(link.path); setIsMobileMenuOpen(false) }}
+                  className="text-left py-2.5 font-mono text-sm uppercase tracking-[0.1em] text-ink-700"
+                >
+                  {link.name}
+                </button>
+              ))}
+              <button
+                onClick={() => { navigate("/editor"); setIsMobileMenuOpen(false) }}
+                className="btn-stamp mt-3 w-full"
+              >
+                Open editor
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Hero */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20 border-b-2 border-ink">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55 }}
+          >
+            <span className="reg-tag text-rubylith-600">Contact</span>
+            <h1 className="mt-3 font-display font-semibold text-[clamp(2.2rem,6vw,4rem)] leading-[1.05] tracking-tight text-ink max-w-xl">
+              We read every{" "}
+              <span className="inline-block bg-rubylith-500 text-paper-50 px-2 -rotate-1">
+                message.
+              </span>
+            </h1>
+            <p className="mt-6 text-lg text-ink-500 max-w-lg leading-relaxed">
+              Questions, bug reports, feature ideas, or just showing us what
+              you made — we genuinely want to hear from you.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Contact cards */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid sm:grid-cols-2 gap-px bg-ink border-2 border-ink">
+            {CONTACT_ITEMS.map((item, i) => (
+              <motion.div
+                key={item.tag}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="bg-paper-50 p-8 sm:p-10 flex flex-col gap-5"
+              >
+                <div className="flex items-start justify-between">
+                  <span className="reg-tag text-rubylith-600">{item.tag}</span>
+                  <span className="w-8 h-8 border-2 border-ink flex items-center justify-center flex-shrink-0">
+                    <item.icon className="w-4 h-4 text-ink" />
+                  </span>
+                </div>
+                <div>
+                  <h2 className="font-display text-2xl font-semibold text-ink tracking-tight">
+                    {item.title}
+                  </h2>
+                  <p className="mt-3 text-ink-500 leading-relaxed">{item.copy}</p>
+                </div>
+                <a
+                  href={item.link}
+                  className="inline-flex items-center gap-2 font-mono text-sm text-ink hover:text-rubylith-600 transition-colors group"
+                >
+                  <span className="underline underline-offset-4">{item.linkLabel}</span>
+                  <ArrowUpRightIcon className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </motion.div>
+            ))}
           </div>
         </div>
-      </nav>
+      </section>
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center"
-        >
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 sm:mb-8 bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-            Get in Touch
-          </h1>
-          
-          <div className="space-y-6 sm:space-y-8 text-base sm:text-lg text-gray-300 leading-relaxed mb-8 sm:mb-12">
-            <p>
-              We'd love to hear from you! Whether you have questions about using Parallax, 
-              suggestions for new features, or just want to share your amazing creations with us, 
-              we're here to help and listen.
-            </p>
-            
-            <p>
-              Your feedback is invaluable to us and helps shape the future of our platform. 
-              Don't hesitate to reach out – we're a friendly team that genuinely cares about 
-              making your design experience the best it can be.
+      {/* Note strip */}
+      <section className="px-4 sm:px-6 py-12 bg-paper-100 border-y-2 border-ink">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row gap-6 sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex-shrink-0 mt-1 w-5 h-5 bg-rubylith-500 border-2 border-ink" />
+            <p className="text-ink-500 max-w-lg leading-relaxed">
+              Parallax is a small project. We aim to reply within{" "}
+              <strong className="text-ink">48 hours</strong> on weekdays. For
+              urgent issues, mention it in your subject line and we will
+              prioritise accordingly.
             </p>
           </div>
-
-          {/* Contact Cards */}
-          <div className="grid sm:grid-cols-2 gap-6 sm:gap-8 mb-8 sm:mb-12">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="bg-gray-800/50 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-gray-700/50 hover:border-purple-500/50 transition-all duration-300"
-            >
-              <EnvelopeIcon className="w-10 h-10 sm:w-12 sm:h-12 text-purple-400 mx-auto mb-4" />
-              <h3 className="text-lg sm:text-xl font-semibold text-white mb-4">General Inquiries</h3>
-              <p className="text-sm sm:text-base text-gray-400 mb-4">
-                Questions about features, pricing, or how to get started? We're here to help!
-              </p>
-              <a 
-                href="mailto:hello@parallax.app" 
-                className="text-purple-400 hover:text-purple-300 transition-colors duration-300 font-medium text-sm sm:text-base"
-              >
-                hello@parallax.app
-              </a>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="bg-gray-800/50 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-gray-700/50 hover:border-blue-500/50 transition-all duration-300"
-            >
-              <ChatBubbleLeftRightIcon className="w-10 h-10 sm:w-12 sm:h-12 text-blue-400 mx-auto mb-4" />
-              <h3 className="text-lg sm:text-xl font-semibold text-white mb-4">Support & Feedback</h3>
-              <p className="text-sm sm:text-base text-gray-400 mb-4">
-                Need technical help or want to share your thoughts? We're listening!
-              </p>
-              <a 
-                href="mailto:support@parallax.app" 
-                className="text-blue-400 hover:text-blue-300 transition-colors duration-300 font-medium text-sm sm:text-base"
-              >
-                support@parallax.app
-              </a>
-            </motion.div>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 rounded-2xl p-8 border border-purple-500/20"
+          <button
+            onClick={() => navigate("/editor")}
+            className="btn-stamp text-base px-7 py-3.5 group flex-shrink-0"
           >
-            <HeartIcon className="w-8 h-8 text-purple-400 mx-auto mb-4" />
-            <p className="text-gray-300 text-lg">
-              Thank you for being part of the Parallax community. Your creativity inspires us every day!
-            </p>
-          </motion.div>
+            <span>Try the editor</span>
+            <ArrowRightIcon className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" />
+          </button>
+        </div>
+      </section>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="mt-12"
-          >
-            <button
-              onClick={() => navigate('/')}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-purple-500/25"
-            >
-              Back to Parallax
-            </button>
-          </motion.div>
-        </motion.div>
-      </div>
+      <Footer />
     </div>
   )
 }

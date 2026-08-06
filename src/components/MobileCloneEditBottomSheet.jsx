@@ -1,31 +1,51 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, useDragControls } from 'framer-motion'
-import { 
+import {
   XMarkIcon,
   TrashIcon,
-  ArrowPathIcon,
   EyeIcon,
   EyeSlashIcon
 } from '@heroicons/react/24/outline'
 
-const MobileCloneEditBottomSheet = ({ 
-  selectedCloneId, 
-  cloneElement, 
-  onUpdateClone, 
-  onDeleteClone, 
+const MobileCloneEditBottomSheet = ({
+  selectedCloneId,
+  cloneElement,
+  onUpdateClone,
+  onDeleteClone,
   onClose,
-  imageDimensions 
+  imageDimensions
 }) => {
   const [isDragging, setIsDragging] = useState(false)
   const [translateY, setTranslateY] = useState(0)
   const dragControls = useDragControls()
   const sheetRef = useRef(null)
+  const rafMapRef = useRef({})
 
   useEffect(() => {
     if (selectedCloneId && cloneElement) {
       setTranslateY(0)
     }
   }, [selectedCloneId, cloneElement])
+
+  useEffect(() => {
+    return () => {
+      try {
+        const map = rafMapRef.current || {}
+        Object.values(map).forEach(id => cancelAnimationFrame(id))
+      } catch {}
+    }
+  }, [])
+
+  const scheduleUpdateWithRAF = (cloneId, field, value) => {
+    if (!onUpdateClone) return
+    const key = `${cloneId}:${field}`
+    try {
+      if (rafMapRef.current[key]) cancelAnimationFrame(rafMapRef.current[key])
+    } catch {}
+    rafMapRef.current[key] = requestAnimationFrame(() => {
+      onUpdateClone(cloneId, { [field]: value })
+    })
+  }
 
   const handleDragStart = () => {
     setIsDragging(true)
@@ -51,6 +71,7 @@ const MobileCloneEditBottomSheet = ({
       <motion.div
         ref={sheetRef}
         drag="y"
+        dragListener={false}
         dragControls={dragControls}
         dragConstraints={{ top: 0, bottom: 0 }}
         onDragStart={handleDragStart}
@@ -60,15 +81,15 @@ const MobileCloneEditBottomSheet = ({
         animate={{ y: isDragging ? `${translateY}px` : '0%' }}
         transition={{ type: 'spring', damping: 30, stiffness: 300 }}
         className="absolute bottom-0 left-0 right-0 bg-paper-50 border-t-2 border-ink shadow-plate-lg pointer-events-auto pb-safe"
-        style={{ maxHeight: '80vh' }}
+        style={{ maxHeight: '50vh' }}
       >
         {/* Drag Handle */}
-        <div className="flex justify-center py-3">
+        <div className="flex justify-center py-2" onPointerDown={(e) => dragControls.start(e)}>
           <div className="w-12 h-1 bg-ink/20"></div>
         </div>
 
         {/* Header */}
-        <div className="px-6 pb-4 border-b border-ink/15">
+        <div className="px-6 pb-2 border-b border-ink/15" onPointerDown={(e) => dragControls.start(e)}>
           <div className="flex items-center justify-between">
             <h3 className="font-sans text-lg font-semibold text-ink">Clone Settings</h3>
             <button
@@ -81,7 +102,7 @@ const MobileCloneEditBottomSheet = ({
         </div>
 
         {/* Content */}
-        <div className="px-6 py-4 space-y-6 max-h-60 overflow-y-auto" style={{ touchAction: 'pan-y' }}>
+        <div className="px-6 py-3 space-y-5 max-h-[38vh] overflow-y-auto" style={{ touchAction: 'pan-y' }}>
           {/* Size */}
           <div>
             <label className="block text-sm font-medium text-ink-500 mb-3">
@@ -94,7 +115,7 @@ const MobileCloneEditBottomSheet = ({
                 max="2"
                 step="0.01"
                 value={cloneElement.scale || 1}
-                onChange={(e) => onUpdateClone && onUpdateClone(selectedCloneId, { scale: parseFloat(e.target.value) })}
+                onChange={(e) => scheduleUpdateWithRAF(selectedCloneId, 'scale', parseFloat(e.target.value))}
                 className="flex-1 custom-slider"
               />
               <input
@@ -109,28 +130,39 @@ const MobileCloneEditBottomSheet = ({
           </div>
 
           {/* Flip Controls */}
-          <div>
-            <label className="block text-sm font-medium text-ink-500 mb-3">Flip</label>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-ink-500">Flip Horizontally</label>
               <button
                 onClick={() => onUpdateClone && onUpdateClone(selectedCloneId, { flipH: !cloneElement.flipH })}
-                className={`px-3 py-2 border text-sm font-medium transition-colors duration-150 ${
-                  cloneElement.flipH
-                    ? 'bg-rubylith-500 text-paper-50 border-ink'
-                    : 'bg-paper-100 text-ink-500 border-ink/20 hover:bg-paper-200'
+                role="switch"
+                aria-checked={!!cloneElement.flipH}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  cloneElement.flipH ? 'bg-rubylith-500' : 'bg-paper-300'
                 }`}
               >
-                Flip Horizontally
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
+                    cloneElement.flipH ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
               </button>
+            </div>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-ink-500">Flip Vertically</label>
               <button
                 onClick={() => onUpdateClone && onUpdateClone(selectedCloneId, { flipV: !cloneElement.flipV })}
-                className={`px-3 py-2 border text-sm font-medium transition-colors duration-150 ${
-                  cloneElement.flipV
-                    ? 'bg-rubylith-500 text-paper-50 border-ink'
-                    : 'bg-paper-100 text-ink-500 border-ink/20 hover:bg-paper-200'
+                role="switch"
+                aria-checked={!!cloneElement.flipV}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  cloneElement.flipV ? 'bg-rubylith-500' : 'bg-paper-300'
                 }`}
               >
-                Flip Vertically
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
+                    cloneElement.flipV ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
               </button>
             </div>
           </div>
@@ -146,7 +178,7 @@ const MobileCloneEditBottomSheet = ({
                 min="0"
                 max="360"
                 value={cloneElement.rotation || 0}
-                onChange={(e) => onUpdateClone && onUpdateClone(selectedCloneId, { rotation: parseInt(e.target.value) })}
+                onChange={(e) => scheduleUpdateWithRAF(selectedCloneId, 'rotation', parseInt(e.target.value))}
                 className="flex-1 custom-slider"
               />
               <input
@@ -172,7 +204,7 @@ const MobileCloneEditBottomSheet = ({
                 max="1"
                 step="0.01"
                 value={cloneElement.opacity || 1}
-                onChange={(e) => onUpdateClone && onUpdateClone(selectedCloneId, { opacity: parseFloat(e.target.value) })}
+                onChange={(e) => scheduleUpdateWithRAF(selectedCloneId, 'opacity', parseFloat(e.target.value))}
                 className="flex-1 custom-slider"
               />
               <input
@@ -197,7 +229,7 @@ const MobileCloneEditBottomSheet = ({
                 min="0"
                 max="20"
                 value={cloneElement.blur || 0}
-                onChange={(e) => onUpdateClone && onUpdateClone(selectedCloneId, { blur: parseInt(e.target.value) })}
+                onChange={(e) => scheduleUpdateWithRAF(selectedCloneId, 'blur', parseInt(e.target.value))}
                 className="flex-1 custom-slider"
               />
               <input

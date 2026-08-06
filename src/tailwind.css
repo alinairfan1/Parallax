@@ -126,6 +126,13 @@
     outline: none;
     transition: all 0.3s ease;
     cursor: pointer;
+    /* Mobile bottom sheets set touch-action: pan-y on their scrollable content
+       wrapper so the sheet scrolls vertically without hijacking horizontal
+       gestures. Without this override, that ancestor restriction also blocks
+       horizontal drag-to-set on the slider thumb itself, since the browser's
+       touch-action gesture recognition takes the ancestor's pan-y as the
+       ceiling for anything inside it that doesn't declare its own value. */
+    touch-action: none;
   }
   
   .custom-slider:hover {

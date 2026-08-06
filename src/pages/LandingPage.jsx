@@ -94,7 +94,7 @@ const LandingPage = () => {
 
       {/* Nav */}
       <header className="sticky top-0 z-30 bg-paper-50/95 backdrop-blur-sm border-b-2 border-ink">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[68px] flex items-center justify-between">
+        <div className="px-6 sm:px-10 h-16 sm:h-[68px] flex items-center justify-between">
           <BrandMark onClick={() => navigate('/')} />
 
           <nav className="hidden md:flex items-center gap-8">

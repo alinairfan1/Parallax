@@ -200,6 +200,11 @@ const MobileTextEditBottomSheet = ({
   }
 
   const handleMouseDown = (e) => {
+    // Only start a sheet-dismiss drag when the gesture begins on the drag
+    // handle/header — otherwise any mousedown inside the sheet (sliders,
+    // inputs, buttons) gets hijacked as a "drag to close" gesture instead of
+    // reaching the control the user actually meant to interact with.
+    if (!e.target.closest('[data-drag-handle]')) return
     e.stopPropagation()
     setIsDragging(true)
     setStartY(e.clientY)
@@ -700,6 +705,262 @@ const MobileTextEditBottomSheet = ({
                     >
                       Drop
                     </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Text Outline */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-sm font-medium text-ink-500">Text Outline</label>
+              <button
+                onClick={() => {
+                  const currentOutline = textElement.outline || { enabled: false, color: '#000000', width: 2 }
+                  onUpdateText && onUpdateText(textElement.id, {
+                    outline: { ...currentOutline, enabled: !currentOutline.enabled }
+                  })
+                }}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  textElement.outline?.enabled ? 'bg-rubylith-500' : 'bg-paper-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-paper-50 transition-transform duration-200 ease-in-out ${
+                    textElement.outline?.enabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {textElement.outline?.enabled && (
+              <div className="space-y-4">
+                {/* Outline Color */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-2">Outline Color</label>
+                  <div className="flex gap-3">
+                    <input
+                      type="color"
+                      value={textElement.outline?.color || '#000000'}
+                      onChange={(e) => {
+                        const currentOutline = textElement.outline || { enabled: true, color: '#000000', width: 2 }
+                        onUpdateText && onUpdateText(textElement.id, {
+                          outline: { ...currentOutline, color: e.target.value }
+                        })
+                      }}
+                      className="w-12 h-10 border border-ink/30 bg-paper-100 cursor-pointer hover:border-rubylith-500 transition-colors duration-150"
+                    />
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={textElement.outline?.color || '#000000'}
+                        onChange={(e) => {
+                          const currentOutline = textElement.outline || { enabled: true, color: '#000000', width: 2 }
+                          onUpdateText && onUpdateText(textElement.id, {
+                            outline: { ...currentOutline, color: e.target.value }
+                          })
+                        }}
+                        placeholder="#000000"
+                        className="w-full px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Outline Thickness */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-3">
+                    Outline Thickness: <span className="text-rubylith-600 font-semibold">{textElement.outline?.width ?? 2}px</span>
+                  </label>
+                  <div className="flex gap-3 items-center">
+                    <input
+                      type="range"
+                      min="0"
+                      max="40"
+                      value={textElement.outline?.width ?? 2}
+                      onChange={(e) => {
+                        const currentOutline = textElement.outline || { enabled: true, color: textElement.color || '#000000', width: 2 }
+                        scheduleUpdateWithRAF(textElement.id, 'outline', { ...currentOutline, width: parseInt(e.target.value) })
+                      }}
+                      className="flex-1 custom-slider"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="40"
+                      value={textElement.outline?.width ?? 2}
+                      onChange={(e) => {
+                        const currentOutline = textElement.outline || { enabled: true, color: textElement.color || '#000000', width: 2 }
+                        const v = parseInt(e.target.value)
+                        onUpdateText && onUpdateText(textElement.id, {
+                          outline: { ...currentOutline, width: Number.isNaN(v) ? 0 : v }
+                        })
+                      }}
+                      className="w-16 px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150 text-center appearance-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Text Background */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-sm font-medium text-ink-500">Text Background</label>
+              <button
+                onClick={() => {
+                  const currentBg = textElement.background || { enabled: false, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                  onUpdateText && onUpdateText(textElement.id, {
+                    background: { ...currentBg, enabled: !currentBg.enabled }
+                  })
+                }}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  textElement.background?.enabled ? 'bg-rubylith-500' : 'bg-paper-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-paper-50 transition-transform duration-200 ease-in-out ${
+                    textElement.background?.enabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {textElement.background?.enabled && (
+              <div className="space-y-4">
+                {/* Background Color */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-2">Background Color</label>
+                  <div className="flex gap-3">
+                    <input
+                      type="color"
+                      value={textElement.background?.color || '#000000'}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        onUpdateText && onUpdateText(textElement.id, {
+                          background: { ...currentBg, color: e.target.value }
+                        })
+                      }}
+                      className="w-12 h-10 border border-ink/30 bg-paper-100 cursor-pointer hover:border-rubylith-500 transition-colors duration-150"
+                    />
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={textElement.background?.color || '#000000'}
+                        onChange={(e) => {
+                          const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                          onUpdateText && onUpdateText(textElement.id, {
+                            background: { ...currentBg, color: e.target.value }
+                          })
+                        }}
+                        placeholder="#000000"
+                        className="w-full px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Width (Horizontal Padding) */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-3">
+                    Width Padding: <span className="text-rubylith-600 font-semibold">{textElement.background?.padX ?? 12}px</span>
+                  </label>
+                  <div className="flex gap-3 items-center">
+                    <input
+                      type="range"
+                      min="-200"
+                      max="200"
+                      value={textElement.background?.padX ?? 12}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        scheduleUpdateWithRAF(textElement.id, 'background', { ...currentBg, padX: parseInt(e.target.value) })
+                      }}
+                      className="flex-1 custom-slider"
+                    />
+                    <input
+                      type="number"
+                      min="-200"
+                      max="200"
+                      value={textElement.background?.padX ?? 12}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        const v = parseInt(e.target.value)
+                        onUpdateText && onUpdateText(textElement.id, {
+                          background: { ...currentBg, padX: Number.isNaN(v) ? 0 : v }
+                        })
+                      }}
+                      className="w-20 px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150 text-center appearance-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Height (Vertical Padding) */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-3">
+                    Height Padding: <span className="text-rubylith-600 font-semibold">{textElement.background?.padY ?? 6}px</span>
+                  </label>
+                  <div className="flex gap-3 items-center">
+                    <input
+                      type="range"
+                      min="-200"
+                      max="200"
+                      value={textElement.background?.padY ?? 6}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        scheduleUpdateWithRAF(textElement.id, 'background', { ...currentBg, padY: parseInt(e.target.value) })
+                      }}
+                      className="flex-1 custom-slider"
+                    />
+                    <input
+                      type="number"
+                      min="-200"
+                      max="200"
+                      value={textElement.background?.padY ?? 6}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        const v = parseInt(e.target.value)
+                        onUpdateText && onUpdateText(textElement.id, {
+                          background: { ...currentBg, padY: Number.isNaN(v) ? 0 : v }
+                        })
+                      }}
+                      className="w-20 px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150 text-center appearance-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Corner Radius */}
+                <div>
+                  <label className="block text-sm font-medium text-ink-500 mb-3">
+                    Corner Radius: <span className="text-rubylith-600 font-semibold">{textElement.background?.radius ?? 8}px</span>
+                  </label>
+                  <div className="flex gap-3 items-center">
+                    <input
+                      type="range"
+                      min="0"
+                      max="200"
+                      value={textElement.background?.radius ?? 8}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        scheduleUpdateWithRAF(textElement.id, 'background', { ...currentBg, radius: parseInt(e.target.value) })
+                      }}
+                      className="flex-1 custom-slider"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="200"
+                      value={textElement.background?.radius ?? 8}
+                      onChange={(e) => {
+                        const currentBg = textElement.background || { enabled: true, color: '#000000', padX: 12, padY: 6, radius: 8 }
+                        const v = parseInt(e.target.value)
+                        onUpdateText && onUpdateText(textElement.id, {
+                          background: { ...currentBg, radius: Number.isNaN(v) ? 0 : v }
+                        })
+                      }}
+                      className="w-20 px-3 py-2 bg-paper-100 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150 text-center appearance-none"
+                    />
                   </div>
                 </div>
               </div>

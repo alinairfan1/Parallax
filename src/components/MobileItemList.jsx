@@ -44,7 +44,7 @@ const MobileItemList = ({
               {itemType === 'shape' && (
                 <div
                   className="w-4 h-4"
-                  style={{ backgroundColor: item.color || '#6366f1' }}
+                  style={{ backgroundColor: item.fillType === 'transparent' ? 'transparent' : (item.fillColor || '#6366f1') }}
                 />
               )}
               {itemType === 'logo' && (
@@ -84,14 +84,14 @@ const MobileItemList = ({
                     {item.fontSize}px
                   </span>
                 )}
-                {itemType === 'shape' && item.size && (
+                {itemType === 'shape' && item.width && item.height && (
                   <span className="font-mono text-[10px] text-ink-500">
-                    {item.size}px
+                    {Math.round(item.width)}×{Math.round(item.height)}
                   </span>
                 )}
-                {itemType === 'logo' && item.size && (
+                {itemType === 'logo' && item.width && item.height && (
                   <span className="font-mono text-[10px] text-ink-500">
-                    {item.size}px
+                    {Math.round(item.width)}×{Math.round(item.height)}
                   </span>
                 )}
                 {itemType === 'clone' && item.scale && (

@@ -16,22 +16,20 @@ const Footer = () => {
   ]
 
   return (
-    <footer className="relative mt-auto border-t-2 border-ink bg-paper-100">
-      {/* Oversized background wordmark — editorial device, not decoration-for-its-own-sake.
-          Clamped + centered so the full word fits and bleeds evenly at any viewport width,
-          instead of running off one edge with nothing to balance it on the other. */}
+    <footer className="relative mt-auto border-t-2 border-ink bg-paper-100 overflow-hidden">
+      {/* Oversized background wordmark */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
         <div className="select-none whitespace-nowrap font-display font-semibold text-ink/[0.04] text-[clamp(2.5rem,9vw,10rem)] leading-none text-center">
           Parallax
         </div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+      <div className="relative z-10 px-6 sm:px-10 py-14 sm:py-16">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-10">
           {/* Logo + tagline */}
           <button
             onClick={() => navigate('/')}
-            className="flex items-start gap-3 text-left"
+            className="flex items-start gap-3 text-left w-fit"
             aria-label="Go to home"
           >
             <span className="relative flex-shrink-0 w-9 h-9 bg-rubylith-500 border-2 border-ink shadow-plate-sm">

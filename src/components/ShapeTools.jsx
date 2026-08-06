@@ -1,28 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  PlusIcon, 
-  TrashIcon, 
+import {
+  PlusIcon,
+  TrashIcon,
   Square3Stack3DIcon,
   DocumentDuplicateIcon,
   EyeIcon,
   EyeSlashIcon
 } from '@heroicons/react/24/outline'
-
-const SHAPE_TYPES = [
-  { value: 'rectangle', label: 'Rectangle', icon: '▭' },
-  { value: 'circle', label: 'Circle', icon: '●' },
-  { value: 'ellipse', label: 'Ellipse', icon: '⬭' },
-  { value: 'triangle', label: 'Triangle', icon: '▲' },
-  { value: 'polygon', label: 'Polygon', icon: '⬟' },
-  { value: 'star', label: 'Star', icon: '★' },
-  { value: 'hexagon', label: 'Hexagon', icon: '⬡' },
-  { value: 'pentagon', label: 'Pentagon', icon: '⬟' },
-  { value: 'line', label: 'Line', icon: '─' },
-  { value: 'heart', label: 'Heart', icon: '♥' },
-  { value: 'diamond', label: 'Diamond', icon: '◆' },
-  { value: 'reverseTriangle', label: 'Reverse Triangle', icon: '▼' }
-]
+import { SHAPE_TYPES } from '../data/shapeTypes'
 
 const FILL_TYPES = [
   { value: 'solid', label: 'Solid Color' },
@@ -118,6 +104,7 @@ const ShapeTools = ({
       borderColor: '#374151',
       borderWidth: 0,
       borderStyle: 'solid',
+      cornerRadius: 0,
       opacity: 1,
       maintainAspectRatio: false,
       shadow: {
@@ -358,6 +345,52 @@ const ShapeTools = ({
                                 </option>
                               ))}
                             </select>
+                          </div>
+
+                          {/* Corner Radius (rectangle only) */}
+                          {shapeElement.type === 'rectangle' && (
+                            <div>
+                              <label className="block text-sm font-medium text-ink-500 mb-3">
+                                Corner Radius: <span className="text-rubylith-600 font-semibold">{shapeElement.cornerRadius || 0}px</span>
+                              </label>
+                              <div className="flex gap-3 items-center">
+                                <input
+                                  type="range"
+                                  min="0"
+                                  max={Math.min(shapeElement.width, shapeElement.height) / 2}
+                                  value={shapeElement.cornerRadius || 0}
+                                  onChange={(e) => scheduleUpdateWithRAF(shapeElement.id, 'cornerRadius', parseInt(e.target.value))}
+                                  className="flex-1 custom-slider"
+                                />
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max={Math.min(shapeElement.width, shapeElement.height) / 2}
+                                  value={shapeElement.cornerRadius || 0}
+                                  onChange={(e) => onUpdateShape(shapeElement.id, { cornerRadius: parseInt(e.target.value) || 0 })}
+                                  className="w-16 px-3 py-2 bg-paper-50 border border-ink/30 text-ink placeholder-ink-300 focus:border-rubylith-500 focus:ring-1 focus:ring-rubylith-500/30 transition-colors duration-150 text-center appearance-none"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* In Front of Text */}
+                          <div className="flex items-center justify-between">
+                            <label className="text-sm font-medium text-ink-500">Show In Front of Text</label>
+                            <button
+                              onClick={() => onUpdateShape(shapeElement.id, { inFrontOfText: !shapeElement.inFrontOfText })}
+                              role="switch"
+                              aria-checked={!!shapeElement.inFrontOfText}
+                              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                                shapeElement.inFrontOfText ? 'bg-rubylith-500' : 'bg-paper-300'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
+                                  shapeElement.inFrontOfText ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
                           </div>
 
                           {/* Fill Settings */}

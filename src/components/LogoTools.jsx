@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { 
-  PlusIcon, 
-  TrashIcon, 
+import {
+  PlusIcon,
+  TrashIcon,
   EyeIcon,
   EyeSlashIcon,
   PhotoIcon
@@ -140,7 +140,6 @@ const LogoTools = ({
   const handleToggleVisibility = useCallback((logoId, visible) => {
     onUpdateLogo(logoId, { visible })
   }, [onUpdateLogo])
-
 
   const handleRemoveBackground = useCallback(async (logoId) => {
     const logo = logoElements.find(l => l.id === logoId)
@@ -372,6 +371,25 @@ const LogoTools = ({
                           onClick={(e) => e.stopPropagation()}
                           onMouseDown={(e) => e.stopPropagation()}
                         >
+                          {/* In Front of Text */}
+                          <div className="flex items-center justify-between">
+                            <label className="text-sm font-medium text-ink-500">Show In Front of Text</label>
+                            <button
+                              onClick={() => onUpdateLogo(logoElement.id, { inFrontOfText: !logoElement.inFrontOfText })}
+                              role="switch"
+                              aria-checked={!!logoElement.inFrontOfText}
+                              className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                                logoElement.inFrontOfText ? 'bg-rubylith-500' : 'bg-paper-300'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
+                                  logoElement.inFrontOfText ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                          </div>
+
                           {/* Background Options */}
                           <div className="space-y-3">
                             <h4 className="text-sm font-medium text-ink-500">Background Options</h4>

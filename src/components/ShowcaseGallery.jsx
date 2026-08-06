@@ -6,18 +6,20 @@ const ShowcaseGallery = () => {
 
   // Mixed order for masonry layout using real example exports from public/images
   const showcaseItems = [
-    { id: 1, src: '/images/man-1.webp', aspectRatio: 0.643 },
-    { id: 2, src: '/images/911.webp', aspectRatio: 1.778, span: 2 },
-    { id: 3, src: '/images/cake-1.webp', aspectRatio: 1.5 },
-    { id: 4, src: '/images/can2.webp', aspectRatio: 1.5 },
-    { id: 5, src: '/images/MAN-2.webp', aspectRatio: 0.643 },
-    { id: 6, src: '/images/DRIFT.webp', aspectRatio: 1.5 },
-    { id: 7, src: '/images/fin-2.webp', aspectRatio: 1.778, span: 2 },
-    { id: 8, src: '/images/man-3.webp', aspectRatio: 0.667 },
-    { id: 9, src: '/images/FINAL-CAN.webp', aspectRatio: 1.5, span: 2 },
-    { id: 10, src: '/images/puppies.webp', aspectRatio: 1.4 },
-    { id: 11, src: '/images/final-swan.webp', aspectRatio: 0.668 },
-    { id: 12, src: '/images/nature.webp', aspectRatio: 1.778 },
+    { id: 1, src: '/images/man-1.webp', aspectRatio: 0.643, label: 'Text behind subject' },
+    { id: 2, src: '/images/edited-image-2026-08-05T22-32-44.webp', aspectRatio: 1.5, label: 'Shape behind subject' },
+    { id: 3, src: '/images/cake-1.webp', aspectRatio: 1.5, label: 'Text behind subject' },
+    { id: 4, src: '/images/edited-image-2026-08-04T22-00-03.webp', aspectRatio: 1.0, label: 'Logo behind subject' },
+    { id: 5, src: '/images/MAN-2.webp', aspectRatio: 0.643, label: 'Text behind subject' },
+    { id: 6, src: '/images/edited-image-2026-08-04T18-41-50.webp', aspectRatio: 0.75, label: 'Clone effect' },
+    { id: 7, src: '/images/fin-2.webp', aspectRatio: 1.778, span: 2, label: 'Text behind subject' },
+    { id: 8, src: '/images/man-3.webp', aspectRatio: 0.667, label: 'Text behind subject' },
+    { id: 9, src: '/images/FINAL-CAN.webp', aspectRatio: 1.5, span: 2, label: 'Text behind subject' },
+    { id: 10, src: '/images/puppies.webp', aspectRatio: 1.4, label: 'Text behind subject' },
+    { id: 11, src: '/images/final-swan.webp', aspectRatio: 0.668, label: 'Text behind subject' },
+    { id: 12, src: '/images/DRIFT.webp', aspectRatio: 1.5, label: 'Text behind subject' },
+    { id: 13, src: '/images/can2.webp', aspectRatio: 1.5, label: 'Text behind subject' },
+    { id: 14, src: '/images/nature.webp', aspectRatio: 1.778, label: 'Text behind subject' },
   ]
 
   return (

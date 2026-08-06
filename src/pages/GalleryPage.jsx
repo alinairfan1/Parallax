@@ -1,257 +1,182 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import ResponsiveImageGrid from '../components/ResponsiveImageGrid'
-import SEO from '../components/SEO'
-import Footer from '../components/Footer'
-import { ArrowLeftIcon, DocumentTextIcon, Bars3Icon } from '@heroicons/react/24/outline'
-import { useNavigate } from 'react-router-dom'
+import { useState } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { ArrowRightIcon, Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline"
+import ResponsiveImageGrid from "../components/ResponsiveImageGrid"
+import SEO from "../components/SEO"
+import Footer from "../components/Footer"
+import { useNavigate } from "react-router-dom"
+
+const NAV_LINKS = [
+  { name: "Gallery", path: "/gallery" },
+  { name: "Contact", path: "/contact" },
+  { name: "About", path: "/about" },
+]
+
+function BrandMark({ onClick }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-3" aria-label="Go to home">
+      <span className="relative flex-shrink-0 w-9 h-9 bg-rubylith-500 border-2 border-ink shadow-plate-sm">
+        <span className="absolute top-0 right-0 w-0 h-0 border-t-[10px] border-t-paper-50 border-l-[10px] border-l-transparent" />
+      </span>
+      <span className="font-display text-xl font-semibold text-ink tracking-tight">
+        Parallax
+      </span>
+    </button>
+  )
+}
 
 const GalleryPage = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
 
   const galleryImages = [
-    // Mixed order for Pinterest-style layout using local images
-    {
-      id: 1,
-      src: "/images/man-1.webp",
-      aspectRatio: 0.643, // 9:14 portrait
-      
-    },
-    {
-      id: 2,
-      src: "/images/911.webp",
-      aspectRatio: 1.778, // 16:9 landscape
-      span: 2
-    },
-    {
-      id: 3,
-      src: "/images/cake-1.webp",
-      aspectRatio: 1.5, // 1600x1067 = 3:2 ratio
-      
-    },
-    {
-      id: 4,
-      src: "/images/can2.webp",
-      aspectRatio: 1.5, // 3:2 ratio
-      
-    },
-    {
-      id: 5,
-      src: "/images/MAN-2.webp",
-      aspectRatio: 0.643, // 9:14 portrait
-      
-    },
-    {
-      id: 6,
-      src: "/images/DRIFT.webp",
-      aspectRatio: 1.5, // 1600x1067 = 3:2 ratio
-      
-    },
-    {
-      id: 7,
-      src: "/images/fin-2.webp",
-      aspectRatio: 1.778, // 16:9 landscape
-      span: 2
-    },
-    {
-      id: 8,
-      src: "/images/man-3.webp",
-      aspectRatio: 0.667, // 1067x1600 = 2:3 portrait
-      
-    },
-    {
-      id: 9,
-      src: "/images/FINAL-CAN.webp",
-      aspectRatio: 1.5, // 3:2 ratio
-      span: 2
-    },
-    {
-      id: 10,
-      src: "/images/puppies.webp",
-      aspectRatio: 1.4, // 7:5 ratio
-      
-    },
-    {
-      id: 11,
-      src: "/images/final-swan.webp",
-      aspectRatio: 0.668, // 1068x1600 = 2:3 portrait
-      
-    },
-    {
-      id: 12,
-      src: "/images/nature.webp",
-      aspectRatio: 1.778, // 16:9 landscape
-      
-    },
+    { id: 1,  src: "/images/man-1.webp",                              aspectRatio: 0.643, label: "Text behind subject" },
+    { id: 2,  src: "/images/edited-image-2026-08-05T22-32-44.webp",  aspectRatio: 1.5,   label: "Shape behind subject" },
+    { id: 3,  src: "/images/cake-1.webp",                             aspectRatio: 1.5,   label: "Text behind subject" },
+    { id: 4,  src: "/images/edited-image-2026-08-04T22-00-03.webp",  aspectRatio: 1.0,   label: "Logo behind subject" },
+    { id: 5,  src: "/images/MAN-2.webp",                              aspectRatio: 0.643, label: "Text behind subject" },
+    { id: 6,  src: "/images/edited-image-2026-08-04T18-41-50.webp",  aspectRatio: 0.75,  label: "Clone effect" },
+    { id: 7,  src: "/images/fin-2.webp",                              aspectRatio: 1.778, span: 2, label: "Text behind subject" },
+    { id: 8,  src: "/images/man-3.webp",                              aspectRatio: 0.667, label: "Text behind subject" },
+    { id: 9,  src: "/images/FINAL-CAN.webp",                          aspectRatio: 1.5,   span: 2, label: "Text behind subject" },
+    { id: 10, src: "/images/puppies.webp",                            aspectRatio: 1.4,   label: "Text behind subject" },
+    { id: 11, src: "/images/final-swan.webp",                         aspectRatio: 0.668, label: "Text behind subject" },
+    { id: 12, src: "/images/DRIFT.webp",                              aspectRatio: 1.5,   label: "Text behind subject" },
+    { id: 13, src: "/images/can2.webp",                               aspectRatio: 1.5,   label: "Text behind subject" },
+    { id: 14, src: "/images/nature.webp",                             aspectRatio: 1.778, label: "Text behind subject" },
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
+    <div className="min-h-screen bg-paper text-ink">
       <SEO
-        title="Gallery – Parallax"
-        description="Explore sample images created with Parallax's text-behind-object effect and modern editor."
+        title="Gallery - Parallax"
+        description="Explore sample images created with Parallax text-behind-object effect and modern editor."
       />
-      {/* Background Effects */}
-      <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-primary-500/10"></div>
-      <div className="absolute top-0 left-0 w-full h-full">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-primary-500/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
-      </div>
 
-      {/* Navigation */}
-      <nav className="relative z-10 px-4 sm:px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          {/* Logo and Brand */}
-          <motion.button
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
-            className="flex items-center space-x-2 sm:space-x-3"
-            onClick={() => navigate('/')}
-            aria-label="Go to home"
-          >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-purple-500 to-primary-500 rounded-xl flex items-center justify-center shadow-lg">
-              <DocumentTextIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <span className="text-xl sm:text-2xl font-bold text-white font-poppins tracking-tight">Parallax</span>
-          </motion.button>
-          
-          {/* Desktop Navigation Links */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="hidden md:flex items-center space-x-6 lg:space-x-8"
-          >
-            <button 
-              onClick={() => navigate('/gallery')}
-              className="text-white font-medium text-sm sm:text-base border-b-2 border-purple-500 pb-1"
-            >
-              Gallery
-            </button>
-            <button 
-              onClick={() => navigate('/contact')}
-              className="text-gray-300 hover:text-white transition-colors duration-300 font-medium text-sm sm:text-base"
-            >
-              Contact Us
-            </button>
-            <button 
-              onClick={() => navigate('/about')}
-              className="text-gray-300 hover:text-white transition-colors duration-300 font-medium text-sm sm:text-base"
-            >
-              About Us
-            </button>
-          </motion.div>
+      {/* Nav */}
+      <header className="sticky top-0 z-30 bg-paper-50/95 backdrop-blur-sm border-b-2 border-ink">
+        <div className="px-6 sm:px-10 h-16 sm:h-[68px] flex items-center justify-between">
+          <BrandMark onClick={() => navigate("/")} />
 
-          {/* Mobile Menu Button */}
-          <motion.button
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 text-gray-300 hover:text-white transition-colors duration-300"
+          <nav className="hidden md:flex items-center gap-8">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.name}
+                onClick={() => navigate(link.path)}
+                className={`font-mono text-xs uppercase tracking-[0.1em] transition-colors ${
+                  link.path === "/gallery"
+                    ? "text-rubylith-600"
+                    : "text-ink-700 hover:text-rubylith-600"
+                }`}
+              >
+                {link.name}
+              </button>
+            ))}
+            <button onClick={() => navigate("/editor")} className="btn-plate text-sm px-4 py-2">
+              Open editor
+            </button>
+          </nav>
+
+          <button
+            onClick={() => setIsMobileMenuOpen((v) => !v)}
+            className="md:hidden p-2 text-ink"
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
           >
-            <Bars3Icon className="w-6 h-6" />
-          </motion.button>
+            {isMobileMenuOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
+          </button>
         </div>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.3 }}
-              className="md:hidden mt-4 bg-gray-800/50 backdrop-blur-lg rounded-xl border border-white/10 overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="md:hidden overflow-hidden border-t-2 border-ink bg-paper-50"
             >
-              <div className="px-6 py-4 space-y-4">
-                <button 
-                  onClick={() => {
-                    navigate('/gallery')
-                    setIsMobileMenuOpen(false)
-                  }}
-                  className="block w-full text-left text-white font-medium text-base py-2 border-b border-purple-500/30 pb-3"
+              <div className="px-4 py-4 flex flex-col gap-1">
+                {NAV_LINKS.map((link) => (
+                  <button
+                    key={link.name}
+                    onClick={() => { navigate(link.path); setIsMobileMenuOpen(false) }}
+                    className="text-left py-2.5 font-mono text-sm uppercase tracking-[0.1em] text-ink-700"
+                  >
+                    {link.name}
+                  </button>
+                ))}
+                <button
+                  onClick={() => { navigate("/editor"); setIsMobileMenuOpen(false) }}
+                  className="btn-stamp mt-3 w-full"
                 >
-                  Gallery
-                </button>
-                <button 
-                  onClick={() => {
-                    navigate('/contact')
-                    setIsMobileMenuOpen(false)
-                  }}
-                  className="block w-full text-left text-gray-300 hover:text-white transition-colors duration-300 font-medium text-base py-2"
-                >
-                  Contact Us
-                </button>
-                <button 
-                  onClick={() => {
-                    navigate('/about')
-                    setIsMobileMenuOpen(false)
-                  }}
-                  className="block w-full text-left text-gray-300 hover:text-white transition-colors duration-300 font-medium text-base py-2"
-                >
-                  About Us
+                  Open editor
                 </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-      </nav>
+      </header>
 
-      {/* Main Content */}
-      <div className="relative z-10 px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
+      {/* Header */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20 border-b-2 border-ink">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center space-y-4 mb-12 sm:mb-16"
+            transition={{ duration: 0.55 }}
           >
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold text-white font-poppins">
-              Featured Gallery
+            <span className="reg-tag text-rubylith-600">Contact sheet</span>
+            <h1 className="mt-3 font-display font-semibold text-[clamp(2.2rem,6vw,4rem)] leading-[1.05] tracking-tight text-ink">
+              Made with Parallax.
             </h1>
-            <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto">
-              Explore our collection of stunning images with text seamlessly integrated behind objects. 
-              Each image showcases the power of our AI-powered design tool.
-            </p>
           </motion.div>
-
-          {/* Responsive Image Grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
+          <motion.p
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
+            transition={{ duration: 0.55, delay: 0.1 }}
+            className="text-ink-500 max-w-sm sm:text-right leading-relaxed"
           >
-            <ResponsiveImageGrid images={galleryImages} />
-          </motion.div>
+            Real exports from the editor — the same mask-and-place
+            mechanism, every time.
+          </motion.p>
+        </div>
+      </section>
 
-          {/* Call to Action */}
+      {/* Grid */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="text-center mt-12 sm:mt-16 lg:mt-20"
+            transition={{ duration: 0.7, delay: 0.2 }}
           >
-            <motion.button
-              onClick={() => navigate('/editor')}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="btn-primary text-base sm:text-lg px-6 sm:px-8 py-3 sm:py-4 inline-flex items-center space-x-2"
-            >
-              <span>Create Your Own</span>
-              <motion.div
-                animate={{ x: [0, 5, 0] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              >
-                →
-              </motion.div>
-            </motion.button>
+            <ResponsiveImageGrid
+              images={galleryImages}
+              itemClassName="border-2 border-ink shadow-plate-sm overflow-hidden"
+            />
           </motion.div>
         </div>
-      </div>
+      </section>
+
+      {/* CTA */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-paper-100 border-y-2 border-ink">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div>
+            <span className="reg-tag">Your turn</span>
+            <p className="mt-2 font-display text-2xl sm:text-3xl font-semibold text-ink tracking-tight max-w-sm">
+              Create your own. Free, no signup.
+            </p>
+          </div>
+          <button
+            onClick={() => navigate("/editor")}
+            className="btn-stamp text-base px-8 py-4 group flex-shrink-0"
+          >
+            <span>Open editor</span>
+            <ArrowRightIcon className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" />
+          </button>
+        </div>
+      </section>
+
       <Footer />
     </div>
   )

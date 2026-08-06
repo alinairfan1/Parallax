@@ -205,7 +205,6 @@ const ImageCanvas = forwardRef(({
 
     const drawBaseImage = () => {
       const { ctx, containerWidth, containerHeight } = setupHiDPICanvas()
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       if (image) {
         const img = new Image()
@@ -237,32 +236,54 @@ const ImageCanvas = forwardRef(({
 
           // Store image dimensions for click handling
           const dimensions = { offsetX, offsetY, width: drawWidth, height: drawHeight }
-          
-          
+
+          // Both the mobile and desktop ImageCanvas are always mounted (visibility
+          // toggled via Tailwind's lg breakpoint), so the non-visible instance's
+          // container measures 0x0 and setupHiDPICanvas() falls back to fake 800x600
+          // dimensions above. offsetParent is null whenever a display:none ancestor
+          // hides this canvas, which reliably tells us that fallback was used.
+          const isHidden = canvas.offsetParent === null
+
           // Only update and notify if dimensions actually changed
           setImageDimensions(prevDimensions => {
             const hasChanged = !prevDimensions ||
-              prevDimensions.width !== dimensions.width || 
+              prevDimensions.width !== dimensions.width ||
               prevDimensions.height !== dimensions.height ||
               prevDimensions.offsetX !== dimensions.offsetX ||
               prevDimensions.offsetY !== dimensions.offsetY
-            
-            if (hasChanged && onImageDimensionsChange) {
+
+            // Never report fake fallback dimensions from a hidden instance up to the
+            // parent — it would corrupt the shared imageDimensions state used for
+            // export. The visible instance reports its own real dimensions, and the
+            // ResizeObserver below re-fires once this instance becomes visible.
+            if (hasChanged && onImageDimensionsChange && !isHidden) {
               // Defer to next tick to avoid parent state updates during child render
               setTimeout(() => onImageDimensionsChange(dimensions), 0)
             }
-            
+
             return dimensions
           })
 
+          // Only clear right before we actually have something to draw, so the
+          // canvas never sits blank (hiding text/shapes) while the new image loads —
+          // this was most visible when toggling Remove Background, which swaps
+          // `image` and briefly wiped everything until the reload finished.
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+
           // Cache the original image
           cachedImageRef.current = img
-          
+
           // Draw original image as background
           ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight)
-          
-          // Draw processed image on top if available
-          if (processedImage) {
+
+          // Draw processed image on top if available. When `image` and `processedImage`
+          // are the same URL (Remove Background active), reuse the already-loaded `img`
+          // instead of loading it a second time — that redundant load was the extra
+          // delay before text/shapes reappeared on top of the object.
+          if (processedImage && image === processedImage) {
+            cachedProcessedImageRef.current = img
+            setBaseImageLoaded(true)
+          } else if (processedImage) {
             const processedImg = new Image()
             processedImg.crossOrigin = 'anonymous'
             processedImg.onerror = () => {
@@ -285,6 +306,7 @@ const ImageCanvas = forwardRef(({
         img.src = image
       } else {
         // Draw placeholder when no image - fill container
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
         drawPlaceholder(ctx, canvas.width, canvas.height)
         setBaseImageLoaded(false)
       }
@@ -343,83 +365,15 @@ const ImageCanvas = forwardRef(({
       }
 
       // Use cached images for faster rendering
-      if (cachedImageRef.current) {
-        // 1. Draw original image as background with background effects
-        applyBackgroundTuning(ctx)
-        ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        resetImageTuning(ctx)
-        
-        // 1.5. Apply background blur if enabled (this will blur the background behind the object)
-        const bgBlur = imageTuningSettings?.backgroundBlur || 0
-        if (bgBlur > 0) {
-          ctx.save()
-          ctx.filter = `blur(${bgBlur}px)`
-          ctx.globalCompositeOperation = 'source-over'
-          ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-          ctx.restore()
-        }
-
-        // 1.6. Base image edge shadow (applies even when background is not removed)
-        try {
-          const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
-          if (fgShadow.enabled) {
-            ctx.save()
-            ctx.shadowColor = fgShadow.color || '#000000'
-            ctx.shadowBlur = fgShadow.blur || 0
-            ctx.shadowOffsetX = fgShadow.offsetX || 0
-            ctx.shadowOffsetY = fgShadow.offsetY || 0
-            ctx.beginPath()
-            ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-            ctx.fillStyle = 'rgba(0,0,0,0.001)'
-            ctx.fill()
-            ctx.restore()
-          }
-        } catch {}
-        
-        // 2. Draw shape elements behind the object
-        drawShapeElements(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        
-        // 3. Draw logo elements behind the object
-        drawLogoElements(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        
-        // 4. Draw text elements on top of shapes and logos (behind the object)
-        drawTextElements(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        
-        // 4.5. Draw clone elements behind the object
-        drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-        // 5. Apply foreground tuning effects and draw processed image (background removed object) on top of text and shapes
-        if (cachedProcessedImageRef.current) {
-          // Apply other foreground effects first
-          applyForegroundTuning(ctx)
-          
-          // Draw the foreground object
-          ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-          
-          // Apply foreground blur if enabled (this will blur the object itself)
-          const fgBlur = imageTuningSettings?.foregroundBlur || 0
-          if (fgBlur > 0) {
-            ctx.save()
-            ctx.filter = `blur(${fgBlur}px)`
-            ctx.globalCompositeOperation = 'source-over'
-            ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-            ctx.restore()
-          }
-          
-          // Reset all tuning effects
-          resetImageTuning(ctx)
-        }
-        
-        // 6. Draw clone elements in front of the object
-        drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-        // 7. Draw a position indicator for the selected logo, even if it's hidden behind the object
-        drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-        drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-      }
+      drawAllLayers(ctx, containerWidth, containerHeight)
     }
 
     drawTextOnly()
+    // Note: drawAllLayers is intentionally omitted here — it's declared further down in
+    // this component (after this effect) via useCallback, so referencing it in this
+    // deps array (evaluated eagerly, unlike the closure body above) throws a
+    // temporal-dead-zone ReferenceError on first render. The effect still re-runs
+    // correctly off the underlying data below.
   }, [textElements, selectedTextId, shapeElements, selectedShapeId, logoElements, selectedLogoId, cloneElements, selectedCloneId, zoom, baseImageLoaded, imageDimensions, logoImagesLoaded, imageTuningSettings])
 
   const drawPlaceholder = (ctx, width, height) => {
@@ -583,11 +537,14 @@ const ImageCanvas = forwardRef(({
   }, [textElements, selectedTextId, zoom])
 
   // Shape rendering function
-  const drawShapeElementsOptimized = useCallback((ctx, canvasWidth, canvasHeight, imageOffsetX = 0, imageOffsetY = 0, imageWidth = canvasWidth, imageHeight = canvasHeight) => {
-    if (!shapeElements || shapeElements.length === 0) return
+  const drawShapeElementsOptimized = useCallback((ctx, canvasWidth, canvasHeight, imageOffsetX = 0, imageOffsetY = 0, imageWidth = canvasWidth, imageHeight = canvasHeight, elementsOverride = null) => {
+    // elementsOverride lets callers draw a filtered subset (e.g. only shapes flagged
+    // "in front of text") without duplicating this function's rendering logic.
+    const sourceShapes = elementsOverride || shapeElements
+    if (!sourceShapes || sourceShapes.length === 0) return
 
     // Sort shapes by zIndex to ensure proper layering
-    const sortedShapes = [...shapeElements].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
+    const sortedShapes = [...sourceShapes].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
 
     sortedShapes.forEach(shapeElement => {
       if (!shapeElement.visible) return
@@ -660,9 +617,15 @@ const ImageCanvas = forwardRef(({
       ctx.beginPath()
       
       switch (shapeElement.type) {
-        case 'rectangle':
-          ctx.rect(-width/2, -height/2, width, height)
+        case 'rectangle': {
+          const cornerRadius = Math.min(shapeElement.cornerRadius || 0, width / 2, height / 2)
+          if (cornerRadius > 0 && ctx.roundRect) {
+            ctx.roundRect(-width/2, -height/2, width, height, cornerRadius)
+          } else {
+            ctx.rect(-width/2, -height/2, width, height)
+          }
           break
+        }
           
         case 'circle':
           // Use both width and height for proper scaling
@@ -742,7 +705,142 @@ const ImageCanvas = forwardRef(({
           }
           ctx.closePath()
           break
-          
+
+        case 'octagon': {
+          const octRadiusX = width / 2
+          const octRadiusY = height / 2
+          for (let i = 0; i < 8; i++) {
+            const angle = (i * Math.PI) / 4 - Math.PI / 8
+            const octX = Math.cos(angle) * octRadiusX
+            const octY = Math.sin(angle) * octRadiusY
+            if (i === 0) ctx.moveTo(octX, octY)
+            else ctx.lineTo(octX, octY)
+          }
+          ctx.closePath()
+          break
+        }
+
+        case 'polygon': {
+          // Generic 7-sided polygon (heptagon) — distinct from hexagon/pentagon/octagon
+          const polyRadiusX = width / 2
+          const polyRadiusY = height / 2
+          for (let i = 0; i < 7; i++) {
+            const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2
+            const polyX = Math.cos(angle) * polyRadiusX
+            const polyY = Math.sin(angle) * polyRadiusY
+            if (i === 0) ctx.moveTo(polyX, polyY)
+            else ctx.lineTo(polyX, polyY)
+          }
+          ctx.closePath()
+          break
+        }
+
+        case 'cross': {
+          const armW = width / 3
+          const armH = height / 3
+          ctx.moveTo(-armW/2, -height/2)
+          ctx.lineTo(armW/2, -height/2)
+          ctx.lineTo(armW/2, -armH/2)
+          ctx.lineTo(width/2, -armH/2)
+          ctx.lineTo(width/2, armH/2)
+          ctx.lineTo(armW/2, armH/2)
+          ctx.lineTo(armW/2, height/2)
+          ctx.lineTo(-armW/2, height/2)
+          ctx.lineTo(-armW/2, armH/2)
+          ctx.lineTo(-width/2, armH/2)
+          ctx.lineTo(-width/2, -armH/2)
+          ctx.lineTo(-armW/2, -armH/2)
+          ctx.closePath()
+          break
+        }
+
+        case 'arrow': {
+          const shaftHeight = height * 0.4
+          const headWidth = width * 0.4
+          ctx.moveTo(-width/2, -shaftHeight/2)
+          ctx.lineTo(width/2 - headWidth, -shaftHeight/2)
+          ctx.lineTo(width/2 - headWidth, -height/2)
+          ctx.lineTo(width/2, 0)
+          ctx.lineTo(width/2 - headWidth, height/2)
+          ctx.lineTo(width/2 - headWidth, shaftHeight/2)
+          ctx.lineTo(-width/2, shaftHeight/2)
+          ctx.closePath()
+          break
+        }
+
+        case 'trapezoid':
+          ctx.moveTo(-width/2 * 0.6, -height/2)
+          ctx.lineTo(width/2 * 0.6, -height/2)
+          ctx.lineTo(width/2, height/2)
+          ctx.lineTo(-width/2, height/2)
+          ctx.closePath()
+          break
+
+        case 'parallelogram': {
+          const skew = width * 0.2
+          ctx.moveTo(-width/2 + skew, -height/2)
+          ctx.lineTo(width/2, -height/2)
+          ctx.lineTo(width/2 - skew, height/2)
+          ctx.lineTo(-width/2, height/2)
+          ctx.closePath()
+          break
+        }
+
+        case 'speechBubble': {
+          // Rounded body + a triangular tail; drawn as two subpaths so a single
+          // fill()/stroke() covers both without a real boolean-union polygon
+          const bodyHeight = height * 0.75
+          const bubbleRadius = Math.min(14, width / 2, bodyHeight / 2)
+          const bodyTop = -height / 2
+          if (bubbleRadius > 0 && ctx.roundRect) {
+            ctx.roundRect(-width/2, bodyTop, width, bodyHeight, bubbleRadius)
+          } else {
+            ctx.rect(-width/2, bodyTop, width, bodyHeight)
+          }
+          ctx.moveTo(-width/2 + width * 0.15, bodyTop + bodyHeight)
+          ctx.lineTo(-width/2 + width * 0.05, height/2)
+          ctx.lineTo(-width/2 + width * 0.38, bodyTop + bodyHeight)
+          ctx.closePath()
+          break
+        }
+
+        case 'semicircle': {
+          // Flat-bottomed dome that fills the full width x height bounding box
+          const semiRadiusX = width / 2
+          const semiCenterY = height / 2
+          ctx.moveTo(-semiRadiusX, semiCenterY)
+          ctx.ellipse(0, semiCenterY, semiRadiusX, height, 0, Math.PI, 2 * Math.PI, false)
+          ctx.closePath()
+          break
+        }
+
+        case 'ring': {
+          // Annulus: outer ellipse plus an inner ellipse wound the opposite
+          // direction, so the nonzero fill rule leaves the middle unfilled
+          const outerRingRx = width / 2
+          const outerRingRy = height / 2
+          const innerRingRx = outerRingRx * 0.5
+          const innerRingRy = outerRingRy * 0.5
+          ctx.ellipse(0, 0, outerRingRx, outerRingRy, 0, 0, 2 * Math.PI)
+          ctx.moveTo(innerRingRx, 0)
+          ctx.ellipse(0, 0, innerRingRx, innerRingRy, 0, 0, 2 * Math.PI, true)
+          break
+        }
+
+        case 'arch': {
+          // Roman arch: straight vertical sides down to a flat bottom, capped
+          // with a true circular (not stretched) semicircle of radius = width/2
+          const archRadius = Math.min(width / 2, height)
+          const archStraightBottom = height / 2
+          const archTopY = -height / 2 + archRadius
+          ctx.moveTo(-width/2, archStraightBottom)
+          ctx.lineTo(-width/2, archTopY)
+          ctx.arc(0, archTopY, archRadius, Math.PI, 2 * Math.PI, false)
+          ctx.lineTo(width/2, archStraightBottom)
+          ctx.closePath()
+          break
+        }
+
         case 'heart':
           // Simplified heart shape for better performance
           const heartScaleX = width / 80
@@ -783,9 +881,12 @@ const ImageCanvas = forwardRef(({
   }
 
   // Optimized logo rendering function
-  const drawLogoElementsOptimized = useCallback((ctx, canvasWidth, canvasHeight, imageOffsetX = 0, imageOffsetY = 0, imageWidth = canvasWidth, imageHeight = canvasHeight) => {
+  const drawLogoElementsOptimized = useCallback((ctx, canvasWidth, canvasHeight, imageOffsetX = 0, imageOffsetY = 0, imageWidth = canvasWidth, imageHeight = canvasHeight, elementsOverride = null) => {
+    // elementsOverride lets callers draw a filtered subset (e.g. only logos flagged
+    // "in front of text") without duplicating this function's rendering logic.
+    const sourceLogos = elementsOverride || logoElements
     // Sort by zIndex to ensure proper layering, matching shapes/clones
-    const sortedLogos = [...logoElements].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
+    const sortedLogos = [...sourceLogos].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
     sortedLogos.forEach(logoElement => {
       if (!logoElement.visible || !logoElement.src) return
 
@@ -863,68 +964,8 @@ const ImageCanvas = forwardRef(({
               containerHeight = rect.height || container.clientHeight || 600
             }
 
-            if (cachedImageRef.current) {
-              // Match main pipeline: background tuning + optional bg blur
-              applyBackgroundTuning(ctx)
-              ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-              resetImageTuning(ctx)
-
-              const bgBlur = imageTuningSettings?.backgroundBlur || 0
-              if (bgBlur > 0) {
-                ctx.save()
-                ctx.filter = `blur(${bgBlur}px)`
-                ctx.globalCompositeOperation = 'source-over'
-                ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-                ctx.restore()
-              }
-
-              // Base image edge shadow (ensures edge blur in logo category)
-              try {
-                const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
-                if (fgShadow.enabled) {
-                  ctx.save()
-                  ctx.shadowColor = fgShadow.color || '#000000'
-                  ctx.shadowBlur = fgShadow.blur || 0
-                  ctx.shadowOffsetX = fgShadow.offsetX || 0
-                  ctx.shadowOffsetY = fgShadow.offsetY || 0
-                  ctx.beginPath()
-                  ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-                  ctx.fillStyle = 'rgba(0,0,0,0.001)'
-                  ctx.fill()
-                  ctx.restore()
-                }
-              } catch {}
-
-              drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-              drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-              drawTextElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-              drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-              if (cachedProcessedImageRef.current) {
-                // Apply other foreground effects first
-                applyForegroundTuning(ctx)
-                
-                // Draw the foreground object
-                ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-                
-                // Apply foreground blur if enabled
-                const fgBlur = imageTuningSettings?.foregroundBlur || 0
-                if (fgBlur > 0) {
-                  ctx.save()
-                  ctx.filter = `blur(${fgBlur}px)`
-                  ctx.globalCompositeOperation = 'source-over'
-                  ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-                  ctx.restore()
-                }
-                
-                // Reset all tuning effects
-                resetImageTuning(ctx)
-              }
-
-              drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-              drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-              drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-            }
+            // Match main pipeline exactly (drawAllLayers no-ops if there's no cached image)
+            drawAllLayers(ctx, containerWidth, containerHeight)
           }
         }
         logoImg.src = logoElement.src
@@ -1137,6 +1178,92 @@ const ImageCanvas = forwardRef(({
     return drawTextElementsOptimized(ctx, canvasWidth, canvasHeight, imageOffsetX, imageOffsetY, imageWidth, imageHeight)
   }
 
+  // Single source of truth for the full layer sequence: background image -> shapes ->
+  // logos -> text -> clones(behind) -> subject (foreground cutout) -> clones(front) ->
+  // selection indicators. Every render path (the main effect, the async logo-image
+  // onload redraw, and the targeted redrawXOnly functions below) calls this instead of
+  // repeating the sequence, so the live preview and the exported image can never drift
+  // out of sync with each other.
+  const drawAllLayers = useCallback((ctx, containerWidth, containerHeight) => {
+    if (!cachedImageRef.current) return
+
+    // 1. Draw original image as background with background effects
+    applyBackgroundTuning(ctx)
+    ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+    resetImageTuning(ctx)
+
+    // 1.5. Apply background blur if enabled (this will blur the background behind the object)
+    const bgBlur = imageTuningSettings?.backgroundBlur || 0
+    if (bgBlur > 0) {
+      ctx.save()
+      ctx.filter = `blur(${bgBlur}px)`
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+      ctx.restore()
+    }
+
+    // 1.6. Base image edge shadow (applies even when background is not removed)
+    try {
+      const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
+      if (fgShadow.enabled) {
+        ctx.save()
+        ctx.shadowColor = fgShadow.color || '#000000'
+        ctx.shadowBlur = fgShadow.blur || 0
+        ctx.shadowOffsetX = fgShadow.offsetX || 0
+        ctx.shadowOffsetY = fgShadow.offsetY || 0
+        ctx.beginPath()
+        ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+        ctx.fillStyle = 'rgba(0,0,0,0.001)'
+        ctx.fill()
+        ctx.restore()
+      }
+    } catch {}
+
+    // 2. Draw shapes/logos NOT flagged "in front of text" (the default — behind text, like before)
+    drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height, shapeElements.filter(s => !s.inFrontOfText))
+    drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height, logoElements.filter(l => !l.inFrontOfText))
+
+    // 3. Draw text elements on top of shapes and logos (behind the object)
+    drawTextElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+
+    // 3.5. Draw shapes/logos explicitly flagged "in front of text" — same shapes/logos
+    // layer, just a second pass so individual elements can sit above text if the user wants
+    drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height, shapeElements.filter(s => s.inFrontOfText))
+    drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height, logoElements.filter(l => l.inFrontOfText))
+
+    // 4.5. Draw clone elements behind the object
+    drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+
+    // 5. Apply foreground tuning effects and draw processed image (background removed object) on top of text and shapes
+    if (cachedProcessedImageRef.current) {
+      // Apply other foreground effects first
+      applyForegroundTuning(ctx)
+
+      // Draw the foreground object
+      ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+
+      // Apply foreground blur if enabled (this will blur the object itself)
+      const fgBlur = imageTuningSettings?.foregroundBlur || 0
+      if (fgBlur > 0) {
+        ctx.save()
+        ctx.filter = `blur(${fgBlur}px)`
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+        ctx.restore()
+      }
+
+      // Reset all tuning effects
+      resetImageTuning(ctx)
+    }
+
+    // 6. Draw clone elements in front of the object
+    drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
+
+    // 7. Draw a position indicator for the selected logo/text, even if it's hidden behind the object
+    drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
+    drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
+  }, [imageDimensions, imageTuningSettings, shapeElements, logoElements, applyBackgroundTuning, resetImageTuning, applyForegroundTuning, drawShapeElementsOptimized, drawLogoElementsOptimized, drawTextElementsOptimized, drawCloneElementsBehind, drawCloneElementsFront, drawSelectedLogoIndicator, drawSelectedTextIndicator])
+
   // Function to redraw only text during real-time updates
   const redrawTextOnly = useCallback(() => {
     const canvas = canvasRef.current
@@ -1162,78 +1289,8 @@ const ImageCanvas = forwardRef(({
       containerHeight = rect.height || container.clientHeight || 600
     }
 
-    // 1. Draw original image as background with background effects
-    applyBackgroundTuning(ctx)
-    ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    resetImageTuning(ctx)
-    
-    // 1.5. Apply background blur if enabled (this will blur the background behind the object)
-    const bgBlur = imageTuningSettings?.backgroundBlur || 0
-    if (bgBlur > 0) {
-      ctx.save()
-      ctx.filter = `blur(${bgBlur}px)`
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      ctx.restore()
-    }
-    
-    // 1.6. Base image edge shadow
-    try {
-      const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
-      if (fgShadow.enabled) {
-        ctx.save()
-        ctx.shadowColor = fgShadow.color || '#000000'
-        ctx.shadowBlur = fgShadow.blur || 0
-        ctx.shadowOffsetX = fgShadow.offsetX || 0
-        ctx.shadowOffsetY = fgShadow.offsetY || 0
-        ctx.beginPath()
-        ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.fillStyle = 'rgba(0,0,0,0.001)'
-        ctx.fill()
-        ctx.restore()
-      }
-    } catch {}
-
-    // 2. Draw shape elements behind the object
-    drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 3. Draw logo elements behind the object
-    drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 4. Draw text elements on top of shapes and logos (behind the object)
-    drawTextElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    // 4.5. Draw clone elements behind the object
-    drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 5. Apply foreground tuning effects and draw processed image (background removed object) on top of text and shapes
-    if (cachedProcessedImageRef.current) {
-      // Apply other foreground effects first
-      applyForegroundTuning(ctx)
-      
-      // Draw the foreground object
-      ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      
-      // Apply foreground blur if enabled
-      const fgBlur = imageTuningSettings?.foregroundBlur || 0
-      if (fgBlur > 0) {
-        ctx.save()
-        ctx.filter = `blur(${fgBlur}px)`
-        ctx.globalCompositeOperation = 'source-over'
-        ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.restore()
-      }
-      
-      // Reset all tuning effects
-      resetImageTuning(ctx)
-    }
-    
-    // 6. Draw clone elements in front of the object
-    drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-    // 7. Draw a position indicator for the selected logo, even if it's hidden behind the object
-    drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-    drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-  }, [baseImageLoaded, imageDimensions, drawTextElementsOptimized, drawShapeElementsOptimized, drawLogoElementsOptimized, drawCloneElementsBehind, drawCloneElementsFront, drawSelectedLogoIndicator, drawSelectedTextIndicator, logoImagesLoaded, imageTuningSettings])
+    drawAllLayers(ctx, containerWidth, containerHeight)
+  }, [baseImageLoaded, imageDimensions, drawAllLayers])
 
   // Function to redraw only shapes during real-time updates
   const redrawShapesOnly = useCallback(() => {
@@ -1260,78 +1317,8 @@ const ImageCanvas = forwardRef(({
       containerHeight = rect.height || container.clientHeight || 600
     }
 
-    // 1. Draw original image as background with background effects
-    applyBackgroundTuning(ctx)
-    ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    resetImageTuning(ctx)
-    
-    // 1.5. Apply background blur if enabled (this will blur the background behind the object)
-    const bgBlur = imageTuningSettings?.backgroundBlur || 0
-    if (bgBlur > 0) {
-      ctx.save()
-      ctx.filter = `blur(${bgBlur}px)`
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      ctx.restore()
-    }
-    
-    // 1.6. Base image edge shadow
-    try {
-      const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
-      if (fgShadow.enabled) {
-        ctx.save()
-        ctx.shadowColor = fgShadow.color || '#000000'
-        ctx.shadowBlur = fgShadow.blur || 0
-        ctx.shadowOffsetX = fgShadow.offsetX || 0
-        ctx.shadowOffsetY = fgShadow.offsetY || 0
-        ctx.beginPath()
-        ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.fillStyle = 'rgba(0,0,0,0.001)'
-        ctx.fill()
-        ctx.restore()
-      }
-    } catch {}
-
-    // 2. Draw shape elements behind the object
-    drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 3. Draw logo elements behind the object
-    drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 4. Draw text elements on top of shapes and logos (behind the object)
-    drawTextElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    // 4.5. Draw clone elements behind the object
-    drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 5. Apply foreground tuning effects and draw processed image (background removed object) on top of text and shapes
-    if (cachedProcessedImageRef.current) {
-      // Apply other foreground effects first
-      applyForegroundTuning(ctx)
-      
-      // Draw the foreground object
-      ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      
-      // Apply foreground blur if enabled
-      const fgBlur = imageTuningSettings?.foregroundBlur || 0
-      if (fgBlur > 0) {
-        ctx.save()
-        ctx.filter = `blur(${fgBlur}px)`
-        ctx.globalCompositeOperation = 'source-over'
-        ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.restore()
-      }
-      
-      // Reset all tuning effects
-      resetImageTuning(ctx)
-    }
-    
-    // 6. Draw clone elements in front of the object
-    drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-    // 7. Draw a position indicator for the selected logo, even if it's hidden behind the object
-    drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-    drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-  }, [baseImageLoaded, imageDimensions, drawTextElementsOptimized, drawShapeElementsOptimized, drawLogoElementsOptimized, drawCloneElementsBehind, drawCloneElementsFront, drawSelectedLogoIndicator, drawSelectedTextIndicator, logoImagesLoaded, imageTuningSettings])
+    drawAllLayers(ctx, containerWidth, containerHeight)
+  }, [baseImageLoaded, imageDimensions, drawAllLayers])
 
   // Function to redraw both text and shapes during real-time updates
   const redrawElementsOnly = useCallback(() => {
@@ -1343,94 +1330,23 @@ const ImageCanvas = forwardRef(({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'
-    
+
     // Clear the entire canvas first to remove any ghost traces
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    
+
     // Get container dimensions
     const container = canvas.parentElement
     let containerWidth = 800
     let containerHeight = 600
-    
+
     if (container) {
       const rect = container.getBoundingClientRect()
       containerWidth = rect.width || container.clientWidth || 800
       containerHeight = rect.height || container.clientHeight || 600
     }
 
-    // 1. Draw original image as background with background effects
-    applyBackgroundTuning(ctx)
-    ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    resetImageTuning(ctx)
-    
-    // 1.5. Apply background blur if enabled (this will blur the background behind the object)
-    const bgBlur = imageTuningSettings?.backgroundBlur || 0
-    if (bgBlur > 0) {
-      ctx.save()
-      ctx.filter = `blur(${bgBlur}px)`
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.drawImage(cachedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      ctx.restore()
-    }
-    
-    // 1.6. Base image edge shadow
-    try {
-      const fgShadow = imageTuningSettings?.foregroundShadow || { enabled: false }
-      if (fgShadow.enabled) {
-        ctx.save()
-        ctx.shadowColor = fgShadow.color || '#000000'
-        ctx.shadowBlur = fgShadow.blur || 0
-        ctx.shadowOffsetX = fgShadow.offsetX || 0
-        ctx.shadowOffsetY = fgShadow.offsetY || 0
-        ctx.beginPath()
-        ctx.rect(imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.fillStyle = 'rgba(0,0,0,0.001)'
-        ctx.fill()
-        ctx.restore()
-      }
-    } catch {}
-
-    // 2. Draw shape elements behind the object
-    drawShapeElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 3. Draw logo elements behind the object
-    drawLogoElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 4. Draw text elements on top of shapes and logos (behind the object)
-    drawTextElementsOptimized(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 4.5. Draw clone elements behind the object
-    drawCloneElementsBehind(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-    
-    // 5. Apply foreground tuning effects and draw processed image (background removed object) on top of text and shapes
-    if (cachedProcessedImageRef.current) {
-      // Apply other foreground effects first
-      applyForegroundTuning(ctx)
-      
-      // Draw the foreground object
-      ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-      
-      // Apply foreground blur if enabled
-      const fgBlur = imageTuningSettings?.foregroundBlur || 0
-      if (fgBlur > 0) {
-        ctx.save()
-        ctx.filter = `blur(${fgBlur}px)`
-        ctx.globalCompositeOperation = 'source-over'
-        ctx.drawImage(cachedProcessedImageRef.current, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-        ctx.restore()
-      }
-      
-      // Reset all tuning effects
-      resetImageTuning(ctx)
-    }
-    
-    // 6. Draw clone elements in front of the object
-    drawCloneElementsFront(ctx, containerWidth, containerHeight, imageDimensions.offsetX, imageDimensions.offsetY, imageDimensions.width, imageDimensions.height)
-
-    // 7. Draw a position indicator for the selected logo, even if it's hidden behind the object
-    drawSelectedLogoIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-    drawSelectedTextIndicator(ctx, imageDimensions.offsetX, imageDimensions.offsetY)
-  }, [baseImageLoaded, imageDimensions, drawTextElementsOptimized, drawShapeElementsOptimized, drawLogoElementsOptimized, drawCloneElementsBehind, drawCloneElementsFront, drawSelectedLogoIndicator, drawSelectedTextIndicator, logoImagesLoaded, imageTuningSettings])
+    drawAllLayers(ctx, containerWidth, containerHeight)
+  }, [baseImageLoaded, imageDimensions, drawAllLayers])
 
   // Touch support: map touch events to existing mouse handlers
   // Exact hit-test for a (possibly rotated) center-based rectangle: rotates the point

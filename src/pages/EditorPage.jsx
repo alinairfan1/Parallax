@@ -18,7 +18,6 @@ import {
 } from '@heroicons/react/24/outline'
 import { useDropzone } from 'react-dropzone'
 import { useNavigate, useLocation } from 'react-router-dom'
-import TextTools from '../components/TextTools'
 import MobileTextEditBottomSheet from '../components/MobileTextEditBottomSheet'
 import MobileBottomTabBar from '../components/MobileBottomTabBar'
 import MobileShapeEditBottomSheet from '../components/MobileShapeEditBottomSheet'
@@ -277,9 +276,40 @@ const EditorPage = () => {
     }
   }
 
+  const handleMobileAddLogo = () => {
+    if (!selectedFileId) return
+
+    // Match desktop: prompt for an image file first, then create the logo
+    // once it's read — never create a logo with an empty src.
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.multiple = true
+    input.onchange = (e) => {
+      const files = Array.from(e.target.files)
+      const maxFileSize = 10 * 1024 * 1024 // 10MB
+      files.forEach(file => {
+        if (file.size > maxFileSize) {
+          alert(`"${file.name}" is too large. Please choose an image under 10MB.`)
+          return
+        }
+
+        const reader = new FileReader()
+        reader.onerror = () => {
+          alert(`Failed to read "${file.name}". Please try again.`)
+        }
+        reader.onload = (event) => {
+          addLogo({ src: event.target.result })
+        }
+        reader.readAsDataURL(file)
+      })
+    }
+    input.click()
+  }
+
   const handleMobileAddItem = () => {
     if (!selectedFileId) return
-    
+
     switch (selectedMobileTab) {
       case 'text':
         addText({})
@@ -288,7 +318,7 @@ const EditorPage = () => {
         addShape({})
         break
       case 'logo':
-        addLogo({})
+        handleMobileAddLogo()
         break
       case 'clone':
         addClone()
@@ -814,6 +844,7 @@ const EditorPage = () => {
       shadow: textData.shadow || null,
       outline: textData.outline || { enabled: false, color: '#000000', width: 2 },
       background: textData.background || { enabled: false, color: '#000000', padX: 12, padY: 6, radius: 8 },
+      zIndex: textData.zIndex || Date.now(),
       ...textData
     }
     
@@ -917,6 +948,7 @@ const EditorPage = () => {
       },
       visible: shapeData.visible !== undefined ? shapeData.visible : true,
       zIndex: shapeData.zIndex || Date.now(),
+      inFrontOfText: shapeData.inFrontOfText || false,
       ...shapeData
     }
     
@@ -989,6 +1021,7 @@ const EditorPage = () => {
       },
       visible: logoData.visible !== undefined ? logoData.visible : true,
       zIndex: logoData.zIndex || Date.now(),
+      inFrontOfText: logoData.inFrontOfText || false,
       removeBackground: logoData.removeBackground || false,
       ...logoData
     }
@@ -1323,8 +1356,11 @@ const EditorPage = () => {
           }
         } catch {}
 
-        // Draw text, shapes, and logos on top of background (only if background is not removed)
-        if (!isBackgroundRemoved) {
+        // Draw text, shapes, and logos on top of background. These stay visible
+        // regardless of the Remove Background toggle, matching the live canvas
+        // (which never hides them when showProcessedImage is on) — only the
+        // original background photo itself is skipped above when removed.
+        {
           // Get text elements for current image
           const currentTextElements = getCurrentTextElements()
           
@@ -1333,7 +1369,9 @@ const EditorPage = () => {
           const currentShapeElements = [...getCurrentShapeElements()]
             .filter(shapeElement => shapeElement.visible !== false)
             .sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))
-        currentShapeElements.forEach(shapeElement => {
+        // Extracted so it can be called twice: once for shapes drawn behind text (the
+        // default) and once for shapes flagged "in front of text", after text is drawn.
+        const drawExportShape = (shapeElement) => {
           // Save context state
           exportCtx.save()
           
@@ -1396,9 +1434,15 @@ const EditorPage = () => {
           // Draw shape based on type (using center-based coordinates since we translated)
           exportCtx.beginPath()
           switch (shapeElement.type) {
-            case 'rectangle':
-              exportCtx.rect(-width/2, -height/2, width, height)
+            case 'rectangle': {
+              const exportCornerRadius = Math.min((shapeElement.cornerRadius || 0) * scaleX, width / 2, height / 2)
+              if (exportCornerRadius > 0 && exportCtx.roundRect) {
+                exportCtx.roundRect(-width/2, -height/2, width, height, exportCornerRadius)
+              } else {
+                exportCtx.rect(-width/2, -height/2, width, height)
+              }
               break
+            }
             case 'circle':
               const radiusX = width / 2
               const radiusY = height / 2
@@ -1468,6 +1512,135 @@ const EditorPage = () => {
               }
               exportCtx.closePath()
               break
+
+            case 'octagon': {
+              const octRadiusX = width / 2
+              const octRadiusY = height / 2
+              for (let i = 0; i < 8; i++) {
+                const angle = (i * Math.PI) / 4 - Math.PI / 8
+                const octX = Math.cos(angle) * octRadiusX
+                const octY = Math.sin(angle) * octRadiusY
+                if (i === 0) exportCtx.moveTo(octX, octY)
+                else exportCtx.lineTo(octX, octY)
+              }
+              exportCtx.closePath()
+              break
+            }
+
+            case 'polygon': {
+              // Generic 7-sided polygon (heptagon) — distinct from hexagon/pentagon/octagon
+              const polyRadiusX = width / 2
+              const polyRadiusY = height / 2
+              for (let i = 0; i < 7; i++) {
+                const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2
+                const polyX = Math.cos(angle) * polyRadiusX
+                const polyY = Math.sin(angle) * polyRadiusY
+                if (i === 0) exportCtx.moveTo(polyX, polyY)
+                else exportCtx.lineTo(polyX, polyY)
+              }
+              exportCtx.closePath()
+              break
+            }
+
+            case 'cross': {
+              const armW = width / 3
+              const armH = height / 3
+              exportCtx.moveTo(-armW/2, -height/2)
+              exportCtx.lineTo(armW/2, -height/2)
+              exportCtx.lineTo(armW/2, -armH/2)
+              exportCtx.lineTo(width/2, -armH/2)
+              exportCtx.lineTo(width/2, armH/2)
+              exportCtx.lineTo(armW/2, armH/2)
+              exportCtx.lineTo(armW/2, height/2)
+              exportCtx.lineTo(-armW/2, height/2)
+              exportCtx.lineTo(-armW/2, armH/2)
+              exportCtx.lineTo(-width/2, armH/2)
+              exportCtx.lineTo(-width/2, -armH/2)
+              exportCtx.lineTo(-armW/2, -armH/2)
+              exportCtx.closePath()
+              break
+            }
+
+            case 'arrow': {
+              const shaftHeight = height * 0.4
+              const headWidth = width * 0.4
+              exportCtx.moveTo(-width/2, -shaftHeight/2)
+              exportCtx.lineTo(width/2 - headWidth, -shaftHeight/2)
+              exportCtx.lineTo(width/2 - headWidth, -height/2)
+              exportCtx.lineTo(width/2, 0)
+              exportCtx.lineTo(width/2 - headWidth, height/2)
+              exportCtx.lineTo(width/2 - headWidth, shaftHeight/2)
+              exportCtx.lineTo(-width/2, shaftHeight/2)
+              exportCtx.closePath()
+              break
+            }
+
+            case 'trapezoid':
+              exportCtx.moveTo(-width/2 * 0.6, -height/2)
+              exportCtx.lineTo(width/2 * 0.6, -height/2)
+              exportCtx.lineTo(width/2, height/2)
+              exportCtx.lineTo(-width/2, height/2)
+              exportCtx.closePath()
+              break
+
+            case 'parallelogram': {
+              const skew = width * 0.2
+              exportCtx.moveTo(-width/2 + skew, -height/2)
+              exportCtx.lineTo(width/2, -height/2)
+              exportCtx.lineTo(width/2 - skew, height/2)
+              exportCtx.lineTo(-width/2, height/2)
+              exportCtx.closePath()
+              break
+            }
+
+            case 'speechBubble': {
+              const bodyHeight = height * 0.75
+              const bubbleRadius = Math.min(14 * scaleX, width / 2, bodyHeight / 2)
+              const bodyTop = -height / 2
+              if (bubbleRadius > 0 && exportCtx.roundRect) {
+                exportCtx.roundRect(-width/2, bodyTop, width, bodyHeight, bubbleRadius)
+              } else {
+                exportCtx.rect(-width/2, bodyTop, width, bodyHeight)
+              }
+              exportCtx.moveTo(-width/2 + width * 0.15, bodyTop + bodyHeight)
+              exportCtx.lineTo(-width/2 + width * 0.05, height/2)
+              exportCtx.lineTo(-width/2 + width * 0.38, bodyTop + bodyHeight)
+              exportCtx.closePath()
+              break
+            }
+
+            case 'semicircle': {
+              const semiRadiusX = width / 2
+              const semiCenterY = height / 2
+              exportCtx.moveTo(-semiRadiusX, semiCenterY)
+              exportCtx.ellipse(0, semiCenterY, semiRadiusX, height, 0, Math.PI, 2 * Math.PI, false)
+              exportCtx.closePath()
+              break
+            }
+
+            case 'ring': {
+              const outerRingRx = width / 2
+              const outerRingRy = height / 2
+              const innerRingRx = outerRingRx * 0.5
+              const innerRingRy = outerRingRy * 0.5
+              exportCtx.ellipse(0, 0, outerRingRx, outerRingRy, 0, 0, 2 * Math.PI)
+              exportCtx.moveTo(innerRingRx, 0)
+              exportCtx.ellipse(0, 0, innerRingRx, innerRingRy, 0, 0, 2 * Math.PI, true)
+              break
+            }
+
+            case 'arch': {
+              const archRadius = Math.min(width / 2, height)
+              const archStraightBottom = height / 2
+              const archTopY = -height / 2 + archRadius
+              exportCtx.moveTo(-width/2, archStraightBottom)
+              exportCtx.lineTo(-width/2, archTopY)
+              exportCtx.arc(0, archTopY, archRadius, Math.PI, 2 * Math.PI, false)
+              exportCtx.lineTo(width/2, archStraightBottom)
+              exportCtx.closePath()
+              break
+            }
+
             case 'heart':
               const heartScaleX = width / 80
               const heartScaleY = height / 80
@@ -1495,13 +1668,16 @@ const EditorPage = () => {
             
             // Restore context state
             exportCtx.restore()
-          })
-        
+        }
+        currentShapeElements.filter(s => !s.inFrontOfText).forEach(drawExportShape)
+
         // Draw logo elements scaled to original image dimensions
         const currentLogoElements = getCurrentLogoElements()
-        for (const logoElement of currentLogoElements) {
-          if (!logoElement.visible || !logoElement.src) continue
-          
+        // Extracted so it can be called twice: once for logos drawn behind text (the
+        // default) and once for logos flagged "in front of text", after text is drawn.
+        const drawExportLogo = async (logoElement) => {
+          if (!logoElement.visible || !logoElement.src) return
+
           // Save context state
           exportCtx.save()
           
@@ -1565,6 +1741,9 @@ const EditorPage = () => {
           
           // Restore context state
           exportCtx.restore()
+        }
+        for (const logoElement of currentLogoElements.filter(l => !l.inFrontOfText)) {
+          await drawExportLogo(logoElement)
         }
 
         // Draw text elements scaled to original image dimensions (after shapes/logos to keep text above them)
@@ -1709,7 +1888,13 @@ const EditorPage = () => {
             // Restore context state
             exportCtx.restore()
           })
-        } // End of !isBackgroundRemoved conditional
+
+          // Draw shapes/logos flagged "in front of text" — a second pass, now above the text just drawn
+          currentShapeElements.filter(s => s.inFrontOfText).forEach(drawExportShape)
+          for (const logoElement of currentLogoElements.filter(l => l.inFrontOfText)) {
+            await drawExportLogo(logoElement)
+          }
+        } // End of text/shape/logo block
         
         // Draw clone elements behind the main object in export, matching the live canvas:
         // hidden clones are skipped and layers are drawn in zIndex order.
@@ -1981,22 +2166,16 @@ const EditorPage = () => {
       {/* Top job-bar (desktop & laptop only) */}
       <nav className="hidden lg:flex items-center justify-between h-14 px-4 bg-ink flex-shrink-0">
         <div className="flex items-center gap-3">
+
           <button
             onClick={() => navigate('/')}
-            className="p-2 text-paper-300 hover:text-paper-50 transition-colors duration-150"
-            aria-label="Back to home"
-          >
-            <ArrowLeftIcon className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2"
+            className="flex items-center gap-3"
             aria-label="Go to home"
           >
-            <span className="relative flex-shrink-0 w-6 h-6 bg-rubylith-500">
-              <span className="absolute top-0 right-0 w-0 h-0 border-t-[7px] border-t-ink border-l-[7px] border-l-transparent" />
+            <span className="relative flex-shrink-0 w-9 h-9 bg-rubylith-500 border-2 border-ink shadow-plate-sm">
+              <span className="absolute top-0 right-0 w-0 h-0 border-t-[10px] border-t-paper-50 border-l-[10px] border-l-transparent" />
             </span>
-            <span className="font-mono text-xs uppercase tracking-[0.12em] text-paper-300">Editor</span>
+            <span className="font-display text-xl font-semibold text-paper-50 tracking-tight">Parallax</span>
           </button>
         </div>
 
@@ -2055,7 +2234,16 @@ const EditorPage = () => {
           >
             <Bars3Icon className="w-6 h-6" />
           </button>
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-paper-300">Editor</span>
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-3"
+            aria-label="Go to home"
+          >
+            <span className="relative flex-shrink-0 w-9 h-9 bg-rubylith-500 border-2 border-ink shadow-plate-sm">
+              <span className="absolute top-0 right-0 w-0 h-0 border-t-[10px] border-t-paper-50 border-l-[10px] border-l-transparent" />
+            </span>
+            <span className="font-display text-xl font-semibold text-paper-50 tracking-tight">Parallax</span>
+          </button>
         </div>
 
         {/* Download button with dropdown */}
@@ -2181,21 +2369,6 @@ const EditorPage = () => {
                 </div>
               </div>
             </div>
-
-            {/* Text Tools for no-image state */}
-            <div>
-              <TextTools
-                selectedTextId={selectedTextId}
-                textElements={getCurrentTextElements()}
-                onUpdateText={updateText}
-                onDeleteText={deleteText}
-                onSelectText={setSelectedTextId}
-                onAddText={addText}
-                imageDimensions={imageDimensions}
-                isMobile={isMobile}
-                hasImage={!!currentImage}
-              />
-            </div>
           </>
         ) : null}
 
@@ -2217,21 +2390,6 @@ const EditorPage = () => {
                   <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-300 mt-1">Please wait</p>
                 </div>
               </div>
-            </div>
-
-            {/* Disabled Text Tools during processing */}
-            <div>
-              <TextTools
-                selectedTextId={selectedTextId}
-                textElements={getCurrentTextElements()}
-                onUpdateText={updateText}
-                onDeleteText={deleteText}
-                onSelectText={setSelectedTextId}
-                onAddText={addText}
-                imageDimensions={imageDimensions}
-                isMobile={isMobile}
-                hasImage={false}
-              />
             </div>
           </>
         )}
@@ -2301,21 +2459,6 @@ const EditorPage = () => {
                   imageTuningSettings={getCurrentImageTuningSettings()}
                 />
               </div>
-            </div>
-            
-            {/* Text Tools below canvas when image is present */}
-            <div>
-              <TextTools
-                selectedTextId={selectedTextId}
-                textElements={getCurrentTextElements()}
-                onUpdateText={updateText}
-                onDeleteText={deleteText}
-                onSelectText={setSelectedTextId}
-                onAddText={addText}
-                imageDimensions={imageDimensions}
-                isMobile={isMobile}
-                hasImage={!!currentImage}
-              />
             </div>
           </motion.div>
         )}
