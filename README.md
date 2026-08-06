@@ -11,7 +11,7 @@ Cut a subject out of any photo with AI, then stack text, shapes, logos, or dupli
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
 <p align="center">
-  <img src="public/images/911.webp" width="49%" alt="Example: text placed behind a car" />
+  <img src="public/images/DRIFT.webp" width="49%" alt="Example: text placed behind a drifting car" />
   <img src="public/images/fin-2.webp" width="49%" alt="Example: text placed behind a dolphin" />
 </p>
 
